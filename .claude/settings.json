@@ -166,6 +166,44 @@
           }
         ]
       }
+    ],
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-B",
+              "${CLAUDE_PROJECT_DIR}/scripts/agent/team_gate.py",
+              "--adapter",
+              "claude",
+              "--hook",
+              "task-completed"
+            ],
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "TeammateIdle": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-B",
+              "${CLAUDE_PROJECT_DIR}/scripts/agent/team_gate.py",
+              "--adapter",
+              "claude",
+              "--hook",
+              "teammate-idle"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
     ]
   },
   "env": {
