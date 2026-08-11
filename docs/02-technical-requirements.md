@@ -395,3 +395,69 @@ migrations.
 | Sequential integration tests | Parallel with per-worker schemas | Deterministic isolation for a small suite; parallel schemas are the answer only when suite time actually hurts |
 | Two `package.json` files, no monorepo tool | npm workspaces, Turborepo, Nx | Zero configuration to explain; each app is independently runnable |
 | Hand-written frontend types | OpenAPI codegen / tRPC | ~80 lines of types versus a generator toolchain for a 15-endpoint API |
+
+## 16. Deployment
+
+Doc 06 §19b treated deployment as an optional stretch item expected to be skipped. It was in fact
+built, so this section documents what is committed. Everything below is derived from
+`backend/railway.json`, `backend/Dockerfile`, `frontend/railway.json`, `frontend/Dockerfile` and
+`frontend/Caddyfile` — those files remain the source of truth.
+
+Both applications deploy to **Railway** as separate services, each built from its own committed
+Dockerfile (`builder: DOCKERFILE`). There is no Compose or Kubernetes deployment; `docker-compose.yml`
+is for local Postgres only.
+
+### 16.1 Backend service
+
+| Concern | Value |
+|---------|-------|
+| Base image | `node:20-slim`, multi-stage (`build` → `runtime`) |
+| Extra packages | `openssl`, `ca-certificates` — required by Prisma's query engine on debian-slim |
+| Runtime deps | `npm ci --omit=dev` plus a second `prisma generate` in the runtime stage |
+| Process user | `node` (non-root) |
+| Start command | `node dist/server.js` |
+| Migrations | `preDeployCommand: ["npx prisma migrate deploy"]` |
+| Healthcheck | `/api/health`, 120 s timeout |
+| Restart policy | `ON_FAILURE`, max 10 retries |
+| Port | Railway injects `PORT`; `config/env.ts` defaults to 4000 when absent |
+
+**Migrations run as a pre-deploy step, not at container start.** Two reasons, both recorded in the
+Dockerfile: a Railway start command is argv-split rather than shell-interpreted, so a
+`migrate && start` chain silently degrades into arguments passed to `prisma` and the server never
+boots; and a pre-deploy step runs once per deployment instead of once per replica restart. The
+consequence is that a deploy can never serve a schema the code does not expect.
+
+### 16.2 Frontend service
+
+| Concern | Value |
+|---------|-------|
+| Build image | `node:20-alpine` → `npm ci` → `npm run build` |
+| Runtime image | `caddy:2-alpine` serving `/srv`, port 8080 |
+| Healthcheck | `/`, 60 s timeout |
+| TLS | `auto_https off` — Railway terminates TLS at the edge, so Caddy serves plain HTTP |
+| Caching | `/assets/*` immutable for one year; `index.html` `no-cache` so a new deploy is picked up |
+| SPA routing | `try_files {path} /index.html` so deep links like `/issues/:id` reload correctly |
+| Headers | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `-Server` |
+
+**`VITE_API_URL` is baked in at build time.** Vite inlines `import.meta.env`, and Railway passes
+service variables to Docker builds as build args (hence the `ARG` in the Dockerfile). Changing the
+API URL therefore requires a **rebuild**, not a restart.
+
+### 16.3 Production environment variables
+
+The backend contract in §13 applies unchanged, and `src/config/env.ts` still fails fast at boot.
+In production: `DATABASE_URL` points at the managed Postgres instance rather than the local
+container, `NODE_ENV=production`, `JWT_SECRET` must be a real secret of at least 32 characters (never
+the `.env.example` placeholder), and `CORS_ORIGIN` must be the deployed frontend origin — not
+`http://localhost:5173`. `TEST_DATABASE_URL` is not used in production.
+
+### 16.4 Known operational gap
+
+**There is no documented rollback or recovery procedure.** Prisma Migrate is forward-only — it
+generates no down-migrations — so rolling back the application image does **not** roll back a schema
+change that has already been applied by the pre-deploy step. Recovering from a bad migration requires
+either a new corrective forward migration or a database restore, and this repository does not record
+which of those is available, who is authorised to perform it, or what the backup and point-in-time
+recovery guarantees of the hosting Postgres instance are. Until an operator supplies those facts, a
+production migration should be treated as irreversible. This gap is tracked as
+`drift-no-production-rollback-runbook` in `agent-policy.json`.

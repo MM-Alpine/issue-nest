@@ -25,9 +25,9 @@
     },
     {
       "path": "docs/02-technical-requirements.md",
-      "sha256": "d106efa3cc09265ad551ee24dc722b0b3b952d7c9a51c0fa692bc527e4cdb647",
+      "sha256": "6c7ba796c45a3ade62731e6b18e3f4d574aa43d9e9919830942cbac843d3a324",
       "trust": "AUTHORITATIVE_DESIGN",
-      "authority": "Authoritative for stack, layering and cross-cutting technical rules. Its \u00a713 per-app .env.example layout is superseded by the single root .env/.env.example plus backend/scripts/with-env.sh, and it predates the Railway/Docker deployment now in the repository.",
+      "authority": "Authoritative for stack, layering, cross-cutting technical rules and (as of the \u00a716 added during Harness setup) the Railway deployment model. Its \u00a713 per-app .env.example layout remains superseded by the single root .env plus backend/scripts/with-env.sh.",
       "intentAuthority": "AUTHORITATIVE",
       "realityAuthority": "SUPPORTING",
       "currentness": "PARTIALLY_STALE",
@@ -709,10 +709,9 @@
       "projections": [
         "AGENTS.md#Environments, deployment, and side effects",
         "policy:completionPolicy.releaseCriteria",
-        "drift:drift-deployment-undocumented-in-design-docs",
         "drift:drift-no-production-rollback-runbook"
       ],
-      "summary": "Railway hosts both services from committed Dockerfiles. The backend runs migrations as a pre-deploy step rather than at container start so a deploy never serves a schema the code does not expect and migrations run once per deployment; healthcheck is /api/health. The SPA is served by Caddy with TLS terminated at the edge, immutable hashed assets, no-cache index.html, SPA fallback and nosniff/DENY/strict-origin headers. Deploying is prohibited for agents. Two gaps are recorded as drift rather than invented: docs/01-06 never describe this production environment, and no rollback or recovery runbook exists. Release completion is governed by the source-backed release criteria in agent-policy.json."
+      "summary": "Railway hosts both services from committed Dockerfiles. The backend runs migrations as a pre-deploy step rather than at container start so a deploy never serves a schema the code does not expect and migrations run once per deployment; healthcheck is /api/health. The SPA is served by Caddy with TLS terminated at the edge, immutable hashed assets, no-cache index.html, SPA fallback and nosniff/DENY/strict-origin headers. Deploying is prohibited for agents. Two gaps are recorded as drift rather than invented: docs/01-06 never describe this production environment, and no rollback or recovery runbook exists. Release completion is governed by the source-backed release criteria in agent-policy.json. docs/02 \u00a716 now documents the deployment (service topology, pre-deploy migration ordering, healthchecks, the build-time VITE_API_URL constraint, Caddy TLS/caching/SPA/security headers, production env deltas) and \u00a716.4 records the rollback gap explicitly rather than inventing a procedure."
     },
     "procedureWorkflows": {
       "status": "COVERED",
@@ -787,14 +786,6 @@
       "status": "OPEN",
       "resolutionClass": "DOCUMENTATION_DRIFT",
       "reason": "docs/05 is current and authoritative for these endpoints, so no contract ambiguity exists; docs/04 \u00a710 remains authoritative for issue-list query semantics."
-    },
-    {
-      "id": "drift-deployment-undocumented-in-design-docs",
-      "question": "The repository contains a full Railway production deployment (backend/Dockerfile, backend/railway.json with a prisma migrate deploy pre-deploy command, frontend/Dockerfile, frontend/Caddyfile, frontend/railway.json), but docs/01-06 list deployment as an optional stretch item expected to be skipped and describe no production environment.",
-      "priority": "IMPORTANT",
-      "status": "OPEN",
-      "resolutionClass": "ACTION_REQUIRED",
-      "reason": "Implementation is ahead of the approved design documents. The deployment model is projected into the shared agent contract from the observed configuration, and production deploys are prohibited for agents, but docs/02 has no deployment section describing the production environment, its variables or its migration behaviour."
     },
     {
       "id": "drift-no-production-rollback-runbook",
@@ -1029,7 +1020,7 @@
     "scripts/agent/agent.py": "c854447d3b8e9d1b692ced224997d95774cf0c1a3c3272e586187edef5491ec6"
   },
   "managedSectionHashes": {
-    "AGENTS.md": "2edd8acdfe0554dac29bd5e769254fb28108802b07b138db2cebb086287e5ecd",
+    "AGENTS.md": "8cf4fe523b4edf5df1a60882b7822c4fce16ef7410bcde1de9c39805a752e7b1",
     "backend/AGENTS.md": "353352f630bc11c5bf5214ae56b92b29c3100da2139d54aa6152168573c2f913",
     "frontend/AGENTS.md": "3d901901bc95a34d86799769de59f7eed8471a64bb56da9c36d317cbc34c87f3",
     "CLAUDE.md": "6331f367530a0fc4be0362fc2de78afe8f73eb3ac4d00a5245b44f8b002bcc6e"
