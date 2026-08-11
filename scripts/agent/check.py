@@ -255,9 +255,9 @@ def run_component_checks(repo,policy,profile,errors,results,record_baseline=Fals
     return newbase
 
 
-def resolve_profile(repo,policy,requested):
+def resolve_profile(repo,policy,requested,session_id=None):
     if requested!='auto':return requested,'explicit-argument'
-    return task_profile(repo,policy)
+    return task_profile(repo,policy,session_id)
 
 
 def release_criteria(repo,policy,profile,errors,results):
@@ -279,8 +279,8 @@ def semantic_reviews(repo,policy,profile,errors,results):
             errors.append(detail+'. Record grounded evidence with `python3 -B scripts/agent/agent.py review-evidence --record '+name+' --evidence "<what was actually reviewed>"` when the configured review has genuinely been performed; never fabricate a receipt.')
 
 
-def run_checks(profile='task',record_baseline=False):
-    repo,policy=load_policy();profile,profile_source=resolve_profile(repo,policy,profile);errors=[];results=[]
+def run_checks(profile='task',record_baseline=False,session_id=None):
+    repo,policy=load_policy();profile,profile_source=resolve_profile(repo,policy,profile,session_id);errors=[];results=[]
     source_drift(repo,policy,errors);control_integrity(repo,policy,errors);native_surface_integrity(repo,policy,errors);secret_hygiene(repo,policy,errors);dependency_policy(repo,policy,errors)
     run_component_checks(repo,policy,profile,errors,results,record_baseline);semantic_reviews(repo,policy,profile,errors,results);release_criteria(repo,policy,profile,errors,results)
     return repo,policy,profile,profile_source,errors,results
@@ -322,7 +322,7 @@ def main():
     if args.hook:
         try:input_data=json.load(sys.stdin)
         except Exception:input_data={}
-    repo,policy,profile,profile_source,errors,results=run_checks(args.profile,args.record_baseline)
+    repo,policy,profile,profile_source,errors,results=run_checks(args.profile,args.record_baseline,str(input_data.get('session_id') or '') or None)
     if args.record_baseline:
         if errors:print('Baseline recorded with failing checks; failures remain visible and will only be tolerated later if their fingerprint is unchanged.')
         else:print('Passing validation baseline recorded.')

@@ -1013,9 +1013,9 @@
     ".agents/skills/full-validation/SKILL.md": "9c38d15307cc6c2e0ba8f886fca1f0c3d0329e421c81bf52ca7456e9f1c1aadc",
     ".agents/skills/schema-change/SKILL.md": "3e476ba1941fb0a6ae81c9033eace7e8f3005185aa15b38e3a7400637945ecbe",
     ".agents/skills/schema-change/agents/openai.yaml": "07f864d62535241f9edab8aa7bd923a72e29f8793657bae73125f6f96b7eab75",
-    "scripts/agent/common.py": "d187dbe47c21b896e0c5b67c8d5be8668d7f54c787ecae2008a0d6db8d2cb7f3",
+    "scripts/agent/common.py": "47e7fa9593c6390ebb47b0ebfcb4c9e9765eb7c518bedf78d09815d1b1435207",
     "scripts/agent/guard.py": "5bd908067266c4617b1c637c71388d3547b90b11ff1154578978649feb768f56",
-    "scripts/agent/check.py": "c2c9dc0dd3c574e078c5079b733bfe482d702ea114ef60b12f066acc33827af4",
+    "scripts/agent/check.py": "28f386c3bf78bc7e3b1c7ccf8590dba8dfb89cd6c4aa60e9cbfcd0efca4d5c98",
     "scripts/agent/status.py": "42ba5719756dcb25eeff61ae1acb2109d7efbdec2bbd7d9ce19b3b27a66b36fb",
     "scripts/agent/agent.py": "c854447d3b8e9d1b692ced224997d95774cf0c1a3c3272e586187edef5491ec6"
   },

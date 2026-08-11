@@ -310,12 +310,28 @@ def review_status(repo:Path,policy:dict,name:str,profile:str)->tuple[bool,str]:
     ev=(load_review_evidence(repo).get('reviews') or {}).get(name) or {}
     return (True,f'review evidence recorded: {name}') if str(ev.get('evidence') or '').strip() else (False,f'review evidence missing: {name}')
 
-def task_profile(repo:Path,policy:dict)->tuple[str,str]:
+def task_profile(repo:Path,policy:dict,session_id:str|None=None)->tuple[str,str]:
+    """Resolve the active completion profile, scoped to the calling session.
+
+    `.agent-cache/task-context.json` is shared repository state, but a profile inferred from one
+    session's prompt must never govern a different session's completion gate: an unrelated later
+    session would otherwise inherit an escalated profile and block on criteria that have nothing to
+    do with its own work. When the caller knows its session id, a record owned by another session is
+    ignored in favour of the policy default. Callers that cannot know the session (diagnostics such as
+    `agent.py task-profile` and `status.py`) still report the stored value, but annotate the owning
+    session so a foreign record is visible rather than silently authoritative.
+    """
     p=cache_file(repo,'task-context.json')
     if p.exists():
         try:
             d=json.loads(p.read_text(encoding='utf-8'));v=d.get('profile')
-            if v in PROFILE_ORDER:return v,str(d.get('source') or 'task-context')
+            if v in PROFILE_ORDER:
+                owner=str(d.get('sessionId') or '')
+                foreign=bool(session_id and owner and owner!=str(session_id))
+                if not foreign:
+                    src=str(d.get('source') or 'task-context')
+                    if not session_id and owner:src=f'{src} (session {owner[:8]})'
+                    return v,src
         except Exception:pass
     cp=policy.get('completionPolicy') or {};v=cp.get('defaultStopProfile','task')
     return (v if v in PROFILE_ORDER else 'task'),'policy-default'
