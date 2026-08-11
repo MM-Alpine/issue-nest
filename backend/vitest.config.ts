@@ -28,7 +28,11 @@ export default defineConfig({
     hookTimeout: 120_000,
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html', 'lcov'],
+      // json-summary is what the release gate reads to prove the >=70% line target (docs/01 §9).
+      reporter: ['text', 'html', 'lcov', 'json-summary'],
+      // Enforced here so `npm run test:coverage` fails on its own — in CI as well as locally,
+      // rather than only when scripts/agent/check.py runs at --profile release (docs/01 §9).
+      thresholds: { lines: 70 },
       include: ['src/**/*.ts'],
       // Excluded: process bootstrap and config-only modules with no branching logic.
       exclude: ['src/server.ts', 'src/config/env.ts', 'src/lib/prisma.ts'],

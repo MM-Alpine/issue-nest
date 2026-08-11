@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "default",
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./secrets/**)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin master*)",
+      "Bash(git push origin develop*)",
+      "Bash(git reset --hard*)",
+      "Bash(git rebase*)",
+      "Bash(git filter-branch*)",
+      "Bash(*prisma db push*)",
+      "Bash(npm publish*)",
+      "Bash(pnpm publish*)",
+      "Bash(yarn publish*)",
+      "Bash(railway up*)",
+      "Bash(railway redeploy*)",
+      "Bash(railway run*)",
+      "Bash(rm -rf *)",
+      "Bash(git push*:main*)",
+      "Bash(git push*:master*)",
+      "Bash(git push*:develop*)",
+      "Bash(git push*--delete*)",
+      "Bash(git push*--no-verify*)",
+      "Bash(git push* main)",
+      "Bash(git push* master)",
+      "Bash(git push* develop)",
+      "Bash(*--no-verify*)",
+      "Bash(rm .git/hooks/*)",
+      "Bash(rm -f .git/hooks/*)",
+      "Edit(./.git/hooks/**)",
+      "Write(./.git/hooks/**)",
+      "Bash(railway *)",
+      "Bash(gh pr merge*)",
+      "Bash(gh secret set*)",
+      "Bash(gh secret delete*)",
+      "Bash(gh workflow run*)",
+      "Bash(gh api * -X DELETE*)",
+      "Bash(gh api * --method DELETE*)"
+    ],
+    "ask": [
+      "Bash(git commit*)",
+      "Bash(git push*)",
+      "Bash(gh pr *)",
+      "Bash(*prisma migrate*)",
+      "Bash(npm run db:migrate*)",
+      "Bash(npm run db:seed*)",
+      "Bash(docker compose down*)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(psql*)",
+      "Bash(*tsx*seed*)",
+      "Bash(docker compose rm*)",
+      "Bash(docker volume*)",
+      "Bash(printenv*)",
+      "Bash(env)",
+      "Bash(env |*)",
+      "Bash(curl*)",
+      "Bash(wget*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-B",
+              "${CLAUDE_PROJECT_DIR}/scripts/agent/guard.py",
+              "--adapter",
+              "claude",
+              "--hook",
+              "pretool"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-B",
+              "${CLAUDE_PROJECT_DIR}/scripts/agent/agent.py",
+              "hook-user-prompt",
+              "--adapter",
+              "claude"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-B",
+              "${CLAUDE_PROJECT_DIR}/scripts/agent/check.py",
+              "--adapter",
+              "claude",
+              "--hook",
+              "stop",
+              "--profile",
+              "auto"
+            ],
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "matcher": "project_settings|skills",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-B",
+              "${CLAUDE_PROJECT_DIR}/scripts/agent/guard.py",
+              "--adapter",
+              "claude",
+              "--hook",
+              "config"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-B",
+              "${CLAUDE_PROJECT_DIR}/scripts/agent/guard.py",
+              "--adapter",
+              "claude",
+              "--hook",
+              "session"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

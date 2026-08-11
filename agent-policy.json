@@ -1,0 +1,1037 @@
+{
+  "schemaVersion": "5.2",
+  "generatedBy": "ac-start-project/5.2.0",
+  "project": {
+    "name": "issue-nest",
+    "purpose": "IssueHub \u2014 a lightweight multi-project bug tracker (Express 5 + Prisma 6 + PostgreSQL 16 API and a React 19 + Vite SPA), built as a second-round interview assignment where correctness, server-side permissions proven by tests, committed migrations, and reviewer-runnable documentation are the success measures.",
+    "initialLifecycle": "IMPLEMENTED",
+    "status": "implemented"
+  },
+  "agentSurfaces": [
+    "claude",
+    "codex"
+  ],
+  "sources": [
+    {
+      "path": "docs/01-project-requirements.md",
+      "sha256": "957cbc754302c38189b7ae5c788f03c1dbad6c31dbfbee63e93931de0debe8e0",
+      "trust": "AUTHORITATIVE_REQUIREMENT",
+      "authority": "Authoritative for product intent, scope boundaries and acceptance criteria. Its status header ('Planning. No application code written yet.') is stale \u2014 backend and frontend are implemented.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "INFORMATIVE",
+      "currentness": "PARTIALLY_STALE",
+      "role": "REQUIREMENT",
+      "purpose": "Product requirements: goals, roles, MVP in/out of scope, FR-1..FR-25, non-functional requirements, acceptance criteria, assumptions A1..A20, documented deviations"
+    },
+    {
+      "path": "docs/02-technical-requirements.md",
+      "sha256": "d106efa3cc09265ad551ee24dc722b0b3b952d7c9a51c0fa692bc527e4cdb647",
+      "trust": "AUTHORITATIVE_DESIGN",
+      "authority": "Authoritative for stack, layering and cross-cutting technical rules. Its \u00a713 per-app .env.example layout is superseded by the single root .env/.env.example plus backend/scripts/with-env.sh, and it predates the Railway/Docker deployment now in the repository.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "SUPPORTING",
+      "currentness": "PARTIALLY_STALE",
+      "role": "APPROVED_DESIGN",
+      "purpose": "Stack with version targets, architecture and layer rules, auth/authz, validation, error model, CORS, testing approach, test database strategy, environment variables, Prisma command guide, trade-offs"
+    },
+    {
+      "path": "docs/03-ui-ux-design.md",
+      "sha256": "fe947fa41995e80f9614da5e64ba48507359f00f4da0aa3722a66fba41659e36",
+      "trust": "AUTHORITATIVE_DESIGN",
+      "authority": "Authoritative for UI structure, the four data states, responsive targets and accessibility. Its \u00a72 colour/token table (Tailwind indigo-600 accent) is superseded by the implemented blue-prototype design system in frontend/src/styles/blue-prototype.css.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "INFORMATIVE",
+      "currentness": "PARTIALLY_STALE",
+      "role": "APPROVED_DESIGN",
+      "purpose": "UI/UX specification: design principles, visual language, status/priority indicators, navigation, page wireframes, forms, loading/empty/error states, responsive breakpoints, accessibility, micro-animations"
+    },
+    {
+      "path": "docs/04-application-flow.md",
+      "sha256": "a873673736a0c3e5c06c27aaeb1def44c6482cb4c7df94aa011416a4020b2af5",
+      "trust": "AUTHORITATIVE_DESIGN",
+      "authority": "Authoritative for request/response flow and issue-query semantics (\u00a710). It predates the shipped `mine=true` filter, member role change/removal and member-candidates flows, which docs/05 does cover.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "SUPPORTING",
+      "currentness": "PARTIALLY_STALE",
+      "role": "APPROVED_DESIGN",
+      "purpose": "End-to-end flow specifications for all 17 user journeys, including documented issue-list query semantics, defaults and bounds"
+    },
+    {
+      "path": "docs/05-backend-schema-api.md",
+      "sha256": "d66daa6a731345629e6e22e85f1a3d07a863d23a3c7d1a61dc3ef863e124dedd",
+      "trust": "AUTHORITATIVE_CONTRACT",
+      "authority": "The API/data contract of record. Verified current: it documents member-candidates, mine=true, PATCH/DELETE member endpoints and LAST_MAINTAINER, which match the implemented routes.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "AUTHORITATIVE",
+      "currentness": "CURRENT",
+      "role": "APPROVED_DESIGN",
+      "purpose": "The authoritative data model and REST API contract: Prisma schema, keys/indexes, delete behaviour, permission matrix, endpoint summary, per-endpoint request/response shapes, status codes, error examples, transaction requirements, seed data"
+    },
+    {
+      "path": "docs/06-implementation-plan.md",
+      "sha256": "e3017fd8f10e58458f3d1262217336f37c79f6d47e4e9559e513405b3147c4bc",
+      "trust": "AUTHORITATIVE_REQUIREMENT",
+      "authority": "Authoritative for the mandatory test checklist and the cut order. Its phase narrative is written as future work although phases 2\u201319 are implemented.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "INFORMATIVE",
+      "currentness": "PARTIALLY_STALE",
+      "role": "APPROVED_DESIGN",
+      "purpose": "Phase plan, the mandatory test checklist (\u00a72), delivery tiers, cut order, assignment traceability, ambiguity resolutions"
+    },
+    {
+      "path": "docs/architecture/INVARIANTS.md",
+      "sha256": "876048ab5d2e667b1be1e251d4f470c6cf54725360c73cd8e8ed09a478b6ff77",
+      "trust": "AUTHORITATIVE_DESIGN",
+      "authority": "Verified against backend/src/shared/permissions.ts, backend/prisma/schema.prisma and backend/vitest.config.ts; its 18 invariants still describe the implementation.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "SUPPORTING",
+      "currentness": "CURRENT",
+      "role": "APPROVED_DESIGN",
+      "purpose": "The distilled non-negotiable rules of the codebase across security/authorization, validation/errors, data/migrations, testing, architecture and scope"
+    },
+    {
+      "path": "docs/architecture/ENFORCEMENT.md",
+      "sha256": "2d08dd4e63df865e1a1332ccf1071892ef0154a2cabaaf8ffb3390016e999a72",
+      "trust": "SUPPORTING",
+      "authority": "Rewritten during Harness setup around the controls that now exist (scripts/agent/guard.py and check.py behind native Claude/Codex hooks, .claude/settings.json deny/ask, the local pre-push hook and GitHub Actions). Authoritative for which rules block versus merely advise, and for the 'do not overclaim' reporting rule.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "INFORMATIVE",
+      "currentness": "CURRENT",
+      "role": "APPROVED_DESIGN",
+      "purpose": "Honest map of which invariants are preventively blocked, detected by tests, or advisory only"
+    },
+    {
+      "path": "README.md",
+      "sha256": "454e0e4c8a6cab11b9f596c65033dea69bebb27577236b5bd0964ea67501e42a",
+      "trust": "AUTHORITATIVE_OPERATIONS",
+      "authority": "Current and verified: the root .env workflow, per-app npm scripts, the endpoint list and the quality-gate section all match the implementation. Its \u00a7Scripts section was reconciled during Harness setup to reference scripts/agent/check.py after the shell wrappers were removed in commit 3e5c602.",
+      "intentAuthority": "SUPPORTING",
+      "realityAuthority": "AUTHORITATIVE",
+      "currentness": "CURRENT",
+      "role": "ENTRY_POINT",
+      "purpose": "Reviewer entry point: quick start, environment table, per-app scripts, architecture summary, API overview, migration and testing instructions, repository layout"
+    },
+    {
+      "path": "docs/Fullstack assignment.doc",
+      "sha256": "c3b51878ec7257dc67fd67b9951387089a4cea1d1c16d63ed653a389e79c2912",
+      "trust": "AUTHORITATIVE_REQUIREMENT",
+      "authority": "Immutable external source of the assignment; binary .doc, read through the derived docs/01 and docs/06 traceability tables rather than directly.",
+      "intentAuthority": "AUTHORITATIVE",
+      "realityAuthority": "NONE",
+      "currentness": "CURRENT",
+      "role": "REQUIREMENT",
+      "purpose": "The original assignment brief that docs/01\u201306 derive from"
+    }
+  ],
+  "components": [
+    {
+      "name": "backend",
+      "path": "backend",
+      "kind": "backend",
+      "packageManager": "npm",
+      "activationLifecycle": "IMPLEMENTED",
+      "requiredChecks": [
+        "typecheck",
+        "lint",
+        "test:unit"
+      ],
+      "featureChecks": [
+        "test"
+      ],
+      "migrationChecks": [
+        "test"
+      ],
+      "releaseChecks": [
+        "coverage",
+        "build"
+      ],
+      "coverageMinimum": 70,
+      "coverageSummaryPath": "coverage/coverage-summary.json",
+      "checkTimeoutSeconds": 900,
+      "requiredForRelease": true,
+      "marker": "backend/src/app.ts",
+      "manifest": "backend/package.json",
+      "allowedRuntimeDependencies": [
+        "@prisma/client",
+        "bcrypt",
+        "cors",
+        "dotenv",
+        "express",
+        "jsonwebtoken",
+        "zod"
+      ],
+      "allowedDevDependencies": [
+        "@eslint/js",
+        "@types/bcrypt",
+        "@types/cors",
+        "@types/express",
+        "@types/jsonwebtoken",
+        "@types/node",
+        "@types/supertest",
+        "@vitest/coverage-v8",
+        "eslint",
+        "prisma",
+        "supertest",
+        "tsx",
+        "typescript",
+        "typescript-eslint",
+        "vitest"
+      ],
+      "rejectedDependencies": [
+        "redis",
+        "ioredis",
+        "bullmq",
+        "bull",
+        "socket.io",
+        "ws",
+        "graphql",
+        "@apollo/server",
+        "apollo-server-express",
+        "express-rate-limit",
+        "typeorm",
+        "sequelize",
+        "mongoose",
+        "drizzle-orm",
+        "kysely",
+        "class-validator",
+        "joi",
+        "jest",
+        "argon2",
+        "lodash",
+        "axios"
+      ],
+      "dependencySetMode": "exact",
+      "allowedRuntimeDependencyVersions": {
+        "express": "5",
+        "@prisma/client": "6",
+        "zod": "3",
+        "bcrypt": "6",
+        "jsonwebtoken": "9",
+        "cors": "2"
+      },
+      "allowedDevDependencyVersions": {
+        "prisma": "6",
+        "typescript": "5"
+      }
+    },
+    {
+      "name": "frontend",
+      "path": "frontend",
+      "kind": "frontend",
+      "packageManager": "npm",
+      "activationLifecycle": "IMPLEMENTED",
+      "requiredChecks": [
+        "typecheck",
+        "lint"
+      ],
+      "releaseChecks": [
+        "build"
+      ],
+      "checkTimeoutSeconds": 900,
+      "requiredForRelease": true,
+      "marker": "frontend/src/main.tsx",
+      "manifest": "frontend/package.json",
+      "allowedRuntimeDependencies": [
+        "@tanstack/react-query",
+        "react",
+        "react-dom",
+        "react-router-dom",
+        "zod"
+      ],
+      "allowedDevDependencies": [
+        "@eslint/js",
+        "@tailwindcss/vite",
+        "@types/react",
+        "@types/react-dom",
+        "@vitejs/plugin-react",
+        "eslint",
+        "eslint-plugin-react-hooks",
+        "eslint-plugin-react-refresh",
+        "globals",
+        "tailwindcss",
+        "typescript",
+        "typescript-eslint",
+        "vite"
+      ],
+      "rejectedDependencies": [
+        "redux",
+        "@reduxjs/toolkit",
+        "zustand",
+        "@mui/material",
+        "@chakra-ui/react",
+        "axios",
+        "react-hot-toast",
+        "lodash",
+        "date-fns",
+        "react-hook-form",
+        "moment",
+        "socket.io-client",
+        "graphql",
+        "@apollo/client"
+      ],
+      "dependencySetMode": "exact",
+      "allowedRuntimeDependencyVersions": {
+        "react": "19",
+        "react-dom": "19",
+        "react-router-dom": "7",
+        "@tanstack/react-query": "5",
+        "zod": "3"
+      },
+      "allowedDevDependencyVersions": {
+        "vite": "6",
+        "tailwindcss": "4",
+        "typescript": "5"
+      }
+    }
+  ],
+  "approvals": {
+    "requiresHumanApproval": [
+      "destructive_database",
+      "cloud_mutation",
+      "secret_change",
+      "git_remote_write",
+      "new_dependency",
+      "network_write",
+      "harness_change"
+    ],
+    "prohibited": [
+      "production_deploy",
+      "package_publish",
+      "git_history_rewrite",
+      "security_control_change"
+    ],
+    "autonomous": [],
+    "source": "project"
+  },
+  "codexNestedInstructions": [
+    "backend/AGENTS.md",
+    "frontend/AGENTS.md"
+  ],
+  "sensitivePaths": [
+    ".claude/settings.local.json",
+    ".env",
+    ".env.*",
+    "**/.env",
+    "**/.env.*",
+    "**/*.pem",
+    "**/*.key",
+    "**/credentials.json"
+  ],
+  "protectedPaths": [
+    "agent-policy.json",
+    "scripts/agent/**",
+    "CLAUDE.md",
+    ".claude/settings.json",
+    ".claude/rules/**",
+    ".claude/skills/**",
+    "AGENTS.md",
+    ".codex/**",
+    ".agents/skills/**",
+    "backend/AGENTS.md",
+    "frontend/AGENTS.md"
+  ],
+  "rejectedDependencies": [
+    "@apollo/client",
+    "@apollo/server",
+    "@chakra-ui/react",
+    "@mui/material",
+    "@reduxjs/toolkit",
+    "apollo-server-express",
+    "argon2",
+    "axios",
+    "bull",
+    "bullmq",
+    "class-validator",
+    "date-fns",
+    "drizzle-orm",
+    "express-rate-limit",
+    "graphql",
+    "ioredis",
+    "jest",
+    "joi",
+    "kysely",
+    "lodash",
+    "moment",
+    "mongoose",
+    "react-hook-form",
+    "react-hot-toast",
+    "redis",
+    "redux",
+    "sequelize",
+    "socket.io",
+    "socket.io-client",
+    "typeorm",
+    "ws",
+    "zustand"
+  ],
+  "denyCommandPatterns": [
+    "\\bprisma\\s+db\\s+push\\b"
+  ],
+  "procedures": [
+    {
+      "name": "local-bootstrap",
+      "activationLifecycle": "IMPLEMENTED",
+      "highImpact": false,
+      "invocation": "model",
+      "requiredApprovalAction": null,
+      "prerequisites": [
+        {
+          "type": "path_exists",
+          "path": ".env.example"
+        },
+        {
+          "type": "path_exists",
+          "path": "docker-compose.yml"
+        },
+        {
+          "type": "path_exists",
+          "path": "backend/package.json"
+        },
+        {
+          "type": "path_exists",
+          "path": "frontend/package.json"
+        }
+      ],
+      "requiredChecks": []
+    },
+    {
+      "name": "full-validation",
+      "activationLifecycle": "IMPLEMENTED",
+      "highImpact": false,
+      "invocation": "model",
+      "requiredApprovalAction": null,
+      "prerequisites": [
+        {
+          "type": "component_active",
+          "component": "backend"
+        },
+        {
+          "type": "component_active",
+          "component": "frontend"
+        }
+      ],
+      "requiredChecks": [
+        "npm"
+      ]
+    },
+    {
+      "name": "schema-change",
+      "activationLifecycle": "IMPLEMENTED",
+      "highImpact": true,
+      "invocation": "model",
+      "requiredApprovalAction": "destructive_database",
+      "prerequisites": [
+        {
+          "type": "path_exists",
+          "path": "backend/prisma/schema.prisma"
+        },
+        {
+          "type": "dir_nonempty",
+          "path": "backend/prisma/migrations"
+        },
+        {
+          "type": "environment_known"
+        },
+        {
+          "type": "approval_at_action",
+          "action": "destructive_database"
+        }
+      ],
+      "requiredChecks": []
+    }
+  ],
+  "environments": {
+    "known": [
+      "local",
+      "test",
+      "ci",
+      "production"
+    ],
+    "productionConfigured": true,
+    "destructiveDatabase": {
+      "allowedEnvironments": [
+        "local",
+        "test"
+      ],
+      "requireExplicitTarget": true,
+      "targetPatterns": [
+        "issuehub_dev",
+        "issuehub_test"
+      ],
+      "targetEnvironmentVariables": [
+        "DATABASE_URL",
+        "TEST_DATABASE_URL"
+      ]
+    }
+  },
+  "completionPolicy": {
+    "defaultStopProfile": "task",
+    "fullProjectProfile": "release",
+    "stopRetryBudget": 3,
+    "releaseCriteria": [
+      {
+        "id": "committed-migrations-present",
+        "kind": "dir_nonempty",
+        "path": "backend/prisma/migrations",
+        "description": "The PostgreSQL schema must be reproducible from committed Prisma migrations (docs/01 \u00a79, docs/02 \u00a714).",
+        "source": "docs/01-project-requirements.md \u00a79"
+      },
+      {
+        "id": "seed-script-present",
+        "kind": "path_exists",
+        "path": "backend/prisma/seed.ts",
+        "description": "The seed script must exist so a reviewer can log in with the documented demo credentials (docs/01 \u00a79, docs/05 \u00a72.9).",
+        "source": "docs/01-project-requirements.md \u00a79"
+      },
+      {
+        "id": "coverage-command-present",
+        "kind": "script_exists",
+        "component": "backend",
+        "script": "coverage",
+        "description": "A one-command coverage report must exist to prove the >=70% line target (docs/01 \u00a79, docs/06 Phase 17).",
+        "source": "docs/01-project-requirements.md \u00a79"
+      },
+      {
+        "id": "readme-present",
+        "kind": "path_exists",
+        "path": "README.md",
+        "description": "The README must let a reviewer go from clone to a running seeded app in under 10 minutes (docs/01 G6 and \u00a79).",
+        "source": "docs/01-project-requirements.md \u00a79"
+      },
+      {
+        "id": "manual-acceptance-pass",
+        "kind": "review_evidence",
+        "description": "The docs/01 \u00a79 browser acceptance pass must actually have been performed and recorded: signup -> create project -> add member -> create issue -> filter/search/sort/paginate -> open detail -> comment -> assign -> change status -> delete as maintainer, with maintainer-only controls absent for members and rejected by the API, loading/empty/error states visible, and the app usable at 360px.",
+        "source": "docs/01-project-requirements.md \u00a79"
+      },
+      {
+        "id": "mandatory-test-checklist-audit",
+        "kind": "review_evidence",
+        "description": "Every line of the docs/06 \u00a72 mandatory test checklist must have been audited against a named passing test, including the value-order assertions for semantic priority and status sorting and the migration smoke test for tables and enum value order.",
+        "source": "docs/06-implementation-plan.md \u00a72"
+      },
+      {
+        "id": "documentation-reconciled",
+        "kind": "review_evidence",
+        "description": "The README and docs/01-06 must have been re-read against the shipped behaviour and any contradiction resolved, including the open documentation-drift items recorded in agent-policy.json knownDrift.",
+        "source": "docs/06-implementation-plan.md Phase 18"
+      }
+    ]
+  },
+  "decisionProvenance": {
+    "analysisAttestation": {
+      "source": "ac-start-project v5.2.0 host-agent analysis of docs/01-06, docs/architecture/*, README.md, and the observed backend/frontend implementation, CI workflow, Docker/Railway configuration and Git state"
+    },
+    "git-policy": {
+      "source": "user decision during setup, consistent with the prior approved policy in commit 3e5c602^ (.claude/settings.json permissions and AGENTS.md \u00a7Workflow)"
+    },
+    "approvals": {
+      "source": "user decision during setup"
+    },
+    "review-policy": {
+      "source": "user decision during setup, consistent with the review mandate in commit 3e5c602^ AGENTS.md \u00a7Workflow step 3"
+    },
+    "change-boundaries": {
+      "source": "derived from docs/01 \u00a76, docs/02 \u00a714 and the observed protected configuration surface"
+    }
+  },
+  "projectionCoverage": {
+    "architecture": {
+      "status": "COVERED",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/01-project-requirements.md",
+        "docs/architecture/INVARIANTS.md",
+        "observed:backend/src/app.ts",
+        "observed:backend/src/shared/permissions.ts"
+      ],
+      "projections": [
+        "AGENTS.md#Architecture and engineering model",
+        "rule:backend-authorization",
+        "rule:frontend-conventions"
+      ],
+      "summary": "Two independent apps, no monorepo tool. Backend pipeline cors -> express.json -> router -> authenticate -> validate(Zod) -> controller -> service -> errorHandler, with thin controllers, services owning authorization/business rules/Prisma, a single Prisma singleton, and no DAO/repository layer by documented deviation (docs/01 \u00a711). Frontend keeps server state in TanStack Query, auth in one Context and issue filters in the URL. Files stay around 300 lines."
+    },
+    "authorizationSecurity": {
+      "status": "COVERED",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/05-backend-schema-api.md",
+        "docs/01-project-requirements.md",
+        "docs/architecture/INVARIANTS.md",
+        "observed:backend/src/shared/permissions.ts",
+        "observed:backend/src/config/env.ts"
+      ],
+      "projections": [
+        "AGENTS.md#Security, authorization, and trust boundaries",
+        "rule:backend-authorization",
+        "policy:approvals"
+      ],
+      "summary": "Authorization is server-side per resource, centralised in backend/src/shared/permissions.ts: non-members get 404 to hide existence, members with insufficient role get 403, MAINTAINER may change any issue field while a reporting MEMBER may change only title/description/priority, status and assigneeId are maintainer-only including at creation, assignee must be a project member else 422, only maintainers delete issues, and a project can never be left with zero maintainers. passwordHash is never selected into a response, JWT carries only sub/iat/exp with roles read per request, JWT_SECRET must be >= 32 chars and env parsing fails fast. Rate limiting, helmet, token revocation and audit logging are documented non-goals."
+    },
+    "apiContracts": {
+      "status": "COVERED",
+      "sources": [
+        "docs/05-backend-schema-api.md",
+        "docs/04-application-flow.md",
+        "docs/02-technical-requirements.md",
+        "observed:backend/src/modules/issues/issues.query.ts"
+      ],
+      "projections": [
+        "AGENTS.md#Contracts, data, and consistency",
+        "rule:backend-api-contract"
+      ],
+      "summary": "docs/05 is the contract of record for 20 endpoints: named success envelopes, embedded users as exactly {id,name,email}, CUID ids, and the fixed status-code table where 400 covers every validation failure including the empty patch, 404 doubles as not-a-member, 409 covers all uniqueness conflicts and 422 has exactly one use (assignee not a project member). The error envelope { error: { code, message, details? } } comes from one middleware with fixed codes; Prisma P2002 maps to 409 and P2025 to 404 and Prisma text never reaches the client. Issue-list query semantics, defaults and bounds are fixed by docs/04 \u00a710, with semantic (enum-order) sorting, an id tiebreaker, AND-combined filters, rejection rather than clamping of invalid values, and a past-the-end page returning an empty array with honest meta."
+    },
+    "transactionsConcurrency": {
+      "status": "COVERED",
+      "sources": [
+        "docs/05-backend-schema-api.md",
+        "docs/01-project-requirements.md",
+        "observed:backend/src/modules/projects/projects.service.ts"
+      ],
+      "projections": [
+        "AGENTS.md#Contracts, data, and consistency",
+        "rule:backend-persistence"
+      ],
+      "summary": "Exactly two operations require atomicity: project creation inserts the project and the creator's MAINTAINER membership in one $transaction because a maintainer-less project would be unmanageable, and the issue list runs findMany + count in one $transaction so meta.total cannot disagree with the page. Uniqueness relies on database constraints plus Prisma P2002 rather than a racy read-then-write. There are no queues, workers or background jobs, and status transitions are deliberately unconstrained."
+    },
+    "persistenceMigrations": {
+      "status": "COVERED",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/05-backend-schema-api.md",
+        "docs/architecture/INVARIANTS.md",
+        "observed:backend/prisma/schema.prisma",
+        "observed:backend/prisma/migrations"
+      ],
+      "projections": [
+        "AGENTS.md#Persistence and migration safety",
+        "rule:backend-persistence",
+        "skill:schema-change"
+      ],
+      "summary": "PostgreSQL 16 through Prisma 6 only. The schema exists solely through committed migrations: migrate dev --name for local changes, migrate deploy everywhere else, migrate reset local-only to prove replay, and prisma db push never. Applied migrations are immutable. Enum declaration order (Role, IssueStatus, IssuePriority) is load-bearing because PostgreSQL sorts enums by declaration order, which is what makes semantic priority/status sorting work; reordering after the first migration needs hand-written SQL. ProjectMember keeps its composite PK (projectId,userId), referential actions follow docs/05 \u00a71.6, and compound indexes lead with projectId."
+    },
+    "validationErrors": {
+      "status": "COVERED",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/05-backend-schema-api.md",
+        "observed:backend/src/middleware/validate.ts",
+        "observed:backend/src/middleware/error-handler.ts"
+      ],
+      "projections": [
+        "AGENTS.md#Validation and completion",
+        "rule:backend-api-contract"
+      ],
+      "summary": "One validate({body,params,query}) middleware Zod-parses and replaces req.* so controllers get typed coerced data. Body schemas are strict and reject unknown keys; query schemas ignore unknown keys so stale bookmarked URLs work. Ids are CUID-shaped so a malformed id yields 400 with no database round trip; strings are trimmed, email normalised, password min 8, title 1-200, description <= 5000 nullable, comment body 1-5000 after trim, page >= 1 and pageSize 1-100. A Zod failure becomes 400 VALIDATION_ERROR with a { field: [messages] } details map that the frontend maps onto inline field errors. Unexpected errors log their stack server-side and return a fixed 'Something went wrong'."
+    },
+    "testingGreenDone": {
+      "status": "COVERED",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/06-implementation-plan.md",
+        "docs/01-project-requirements.md",
+        "observed:backend/vitest.config.ts",
+        "observed:backend/tests/setup/global-setup.ts"
+      ],
+      "projections": [
+        "AGENTS.md#Validation and completion",
+        "rule:backend-testing",
+        "skill:full-validation",
+        "policy:completionPolicy.releaseCriteria"
+      ],
+      "summary": "Vitest + Supertest through buildApp() against a real Postgres test database; Prisma is never mocked and unit tests cover pure logic only. TEST_DATABASE_URL points at issuehub_test and never issuehub_dev, the test schema comes from committed migrations via migrate deploy in globalSetup, all five tables are truncated before each test, and fileParallelism is false. Green is tiered: task = typecheck + lint + unit (Docker-free), feature/migration = the full suite, release = coverage >= 70% lines plus the frontend build. Done adds the docs/06 \u00a72 mandatory checklist, the docs/01 \u00a79 acceptance criteria, performed reviews and reconciled documentation."
+    },
+    "dependenciesVersions": {
+      "status": "COVERED",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/01-project-requirements.md",
+        "observed:backend/package.json",
+        "observed:frontend/package.json"
+      ],
+      "projections": [
+        "AGENTS.md#Dependencies and configuration",
+        "policy:components"
+      ],
+      "summary": "The dependency set is fixed by docs/02 \u00a71 and baselined as a per-application allowlist; adding any package requires human approval and the packages docs/02 \u00a71 and docs/01 \u00a76 reject by name (Redux/Zustand, MUI/Chakra, Axios, react-hot-toast, lodash, date-fns, react-hook-form, Redis, queues, WebSockets, GraphQL) are hard-rejected by the gate. Documented major-version targets are enforced: Express 5, Prisma 6, Zod 3, bcrypt 6, jsonwebtoken 9, cors 2, TypeScript 5, React 19, React Router 7, TanStack Query 5, Vite 6, Tailwind 4. Both apps use npm with committed lockfiles and no workspace tool."
+    },
+    "environmentSideEffects": {
+      "status": "COVERED",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/01-project-requirements.md",
+        "observed:docker-compose.yml",
+        "observed:.github/workflows/ci.yml",
+        "observed:backend/railway.json"
+      ],
+      "projections": [
+        "AGENTS.md#Environments, deployment, and side effects",
+        "policy:environments",
+        "policy:approvals"
+      ],
+      "summary": "Four environments: local (docker-compose Postgres serving issuehub_dev and issuehub_test), test (issuehub_test, rebuilt from committed migrations), ci (GitHub Actions postgres:16-alpine service with throwaway credentials) and production (Railway). Destructive database work is confined to issuehub_dev/issuehub_test with an explicit target and unknown never means local. The application makes no outbound third-party calls \u2014 adding a member sends no email by design. The real side effects are agent actions: Docker lifecycle, database mutation, npm installs, Git remote writes and Railway deploys, each governed by the approval policy."
+    },
+    "scopeNonGoals": {
+      "status": "COVERED",
+      "sources": [
+        "docs/01-project-requirements.md",
+        "docs/06-implementation-plan.md"
+      ],
+      "projections": [
+        "AGENTS.md#Product behavior and scope",
+        "rule:frontend-conventions"
+      ],
+      "summary": "Build only the docs/01 \u00a76 MVP list. The out-of-scope list is forbidden invented scope: password reset, email/invitations, token revocation or refresh tokens, attachments, labels/epics/boards, audit log, notifications, comment edit/delete, markdown, saved filters, bulk actions, project edit/delete, admin roles, organisations, dark mode, i18n, rate limiting, Redis/queues/WebSockets/GraphQL/microservices/Kubernetes, AI features, and a frontend test suite. Under time pressure cut from the top of the docs/06 \u00a74 order and never below the line: permission enforcement and its tests, search/filter/sort/pagination, committed migrations and their verification, the four UI states, and the README."
+    },
+    "gitChangeManagement": {
+      "status": "COVERED",
+      "sources": [
+        "decision:git-policy",
+        "observed:.github/workflows/ci.yml"
+      ],
+      "projections": [
+        "AGENTS.md#Change management",
+        "policy:approvals"
+      ],
+      "summary": "Default branch is main; develop exists and CI runs on PRs targeting master, main or develop. Work happens on feat/fix/chore/docs topic branches with Conventional Commit messages. Branching and editing are autonomous; committing, pushing a topic branch and opening a PR require explicit human approval; pushing to main/develop, merging, force-pushing and history rewrites are prohibited. Change boundaries mark migrations, CI, Docker/Railway/Caddy configuration, secrets and the Harness surface as approval-gated, and generated artifacts (node_modules, dist, coverage, Prisma Client, lockfiles, applied migrations) are never hand-edited."
+    },
+    "deploymentRelease": {
+      "status": "COVERED",
+      "sources": [
+        "observed:backend/railway.json",
+        "observed:backend/Dockerfile",
+        "observed:frontend/railway.json",
+        "observed:frontend/Caddyfile",
+        "docs/01-project-requirements.md"
+      ],
+      "projections": [
+        "AGENTS.md#Environments, deployment, and side effects",
+        "policy:completionPolicy.releaseCriteria",
+        "drift:drift-deployment-undocumented-in-design-docs",
+        "drift:drift-no-production-rollback-runbook"
+      ],
+      "summary": "Railway hosts both services from committed Dockerfiles. The backend runs migrations as a pre-deploy step rather than at container start so a deploy never serves a schema the code does not expect and migrations run once per deployment; healthcheck is /api/health. The SPA is served by Caddy with TLS terminated at the edge, immutable hashed assets, no-cache index.html, SPA fallback and nosniff/DENY/strict-origin headers. Deploying is prohibited for agents. Two gaps are recorded as drift rather than invented: docs/01-06 never describe this production environment, and no rollback or recovery runbook exists. Release completion is governed by the source-backed release criteria in agent-policy.json."
+    },
+    "procedureWorkflows": {
+      "status": "COVERED",
+      "sources": [
+        "README.md",
+        "docs/02-technical-requirements.md",
+        "docs/05-backend-schema-api.md",
+        "docs/06-implementation-plan.md"
+      ],
+      "projections": [
+        "policy:procedureCapabilities",
+        "skill:local-bootstrap",
+        "skill:full-validation",
+        "skill:schema-change"
+      ],
+      "summary": "Three repeatable procedures are represented as project skills: local-bootstrap (env, Docker, installs, generate, migrate, seed), full-validation (profile-appropriate gate with honest reporting) and schema-change (approval-gated migration with SQL review and replay proof). API contract changes are carried by the backend-api-contract rule over docs/05, and release readiness by the release criteria in machine policy. Production deploy is not applicable because it is prohibited for agents, and production rollback is explicitly MISSING rather than invented."
+    },
+    "reviewCapabilities": {
+      "status": "COVERED",
+      "sources": [
+        "decision:review-policy",
+        "docs/architecture/ENFORCEMENT.md"
+      ],
+      "projections": [
+        "policy:reviewCapabilities",
+        "review:codeReview",
+        "review:securityReview"
+      ],
+      "summary": "Code review and security review are CONFIGURED through Claude Code's built-in code-reviewer and security-reviewer subagents and are required for the feature, migration and release profiles; the gate blocks until grounded evidence of an actually performed review is recorded, and receipts must never be fabricated. Security review is required broadly because most of this application touches auth, permissions, validation, Prisma or error handling. Architecture review is NOT_APPLICABLE: the architecture is frozen by docs/02 \u00a72-\u00a74 and docs/01 \u00a711, so changing it is a scope decision for a human rather than an agent-run review."
+    },
+    "sharedEnforcement": {
+      "status": "COVERED",
+      "sources": [
+        "observed:.github/workflows/ci.yml"
+      ],
+      "projections": [
+        "policy:sharedEnforcement",
+        "AGENTS.md#Review and shared enforcement"
+      ],
+      "summary": "GitHub Actions is configured and runs on pull requests targeting master, main or develop: a backend job with a postgres:16-alpine service that applies committed migrations and runs typecheck, lint and tests with coverage, plus a frontend job running typecheck and build. Whether CI is a required merge gate depends on branch protection configured on the Git host, which cannot be verified from the repository \u2014 so shared enforcement is configured but its blocking power is unproven, and local hooks are never a substitute for it."
+    }
+  },
+  "knownDrift": [
+    {
+      "id": "drift-docs-01-06-status-headers-stale",
+      "question": "docs/01-project-requirements.md still states 'Document status: Planning. No application code written yet.' and docs/06-implementation-plan.md describes phases 2-19 as future work, although both applications are implemented, tested and deployed.",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "DOCUMENTATION_DRIFT",
+      "reason": "The requirements, acceptance criteria, assumptions, cut order and mandatory test checklist in these documents remain authoritative and accurate; only the lifecycle framing is stale. Recorded so future agents read them as approved intent rather than as a description of current reality."
+    },
+    {
+      "id": "drift-docs-02-env-layout-superseded",
+      "question": "docs/02-technical-requirements.md \u00a713 specifies committed backend/.env.example and frontend/.env.example files, but the repository consolidated to a single root .env/.env.example plus backend/scripts/with-env.sh, which derives DATABASE_URL and TEST_DATABASE_URL from POSTGRES_* values (commit 5ef5d64 'Simplify local env setup').",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "DOCUMENTATION_DRIFT",
+      "reason": "The implemented single-root layout is intentional and documented in the README, which is authoritative for reality here. docs/02 \u00a713 remains authoritative for which variables must exist and for the JWT_SECRET >= 32 character rule."
+    },
+    {
+      "id": "drift-docs-03-visual-language-superseded",
+      "question": "docs/03-ui-ux-design.md \u00a72 specifies a Tailwind token palette with an indigo-600 accent, but the shipped UI uses the blue-prototype design system in frontend/src/styles/blue-prototype.css (1629 lines of CSS custom properties, #1769ff accent) merged from the codex/blue-prototype-ui branch.",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "DOCUMENTATION_DRIFT",
+      "reason": "Only the colour/token table is superseded. docs/03's structural requirements \u2014 page layouts, the four data states, responsive breakpoints, accessibility and reduced-motion behaviour \u2014 still hold and are still cited in frontend/src/index.css."
+    },
+    {
+      "id": "drift-docs-04-missing-shipped-flows",
+      "question": "docs/04-application-flow.md documents 17 flows but predates three shipped behaviours that docs/05 does cover: the mine=true issue filter, member role change and removal (PATCH/DELETE /api/projects/:projectId/members/:userId with 403 LAST_MAINTAINER), and GET /api/projects/:projectId/member-candidates.",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "DOCUMENTATION_DRIFT",
+      "reason": "docs/05 is current and authoritative for these endpoints, so no contract ambiguity exists; docs/04 \u00a710 remains authoritative for issue-list query semantics."
+    },
+    {
+      "id": "drift-deployment-undocumented-in-design-docs",
+      "question": "The repository contains a full Railway production deployment (backend/Dockerfile, backend/railway.json with a prisma migrate deploy pre-deploy command, frontend/Dockerfile, frontend/Caddyfile, frontend/railway.json), but docs/01-06 list deployment as an optional stretch item expected to be skipped and describe no production environment.",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "ACTION_REQUIRED",
+      "reason": "Implementation is ahead of the approved design documents. The deployment model is projected into the shared agent contract from the observed configuration, and production deploys are prohibited for agents, but docs/02 has no deployment section describing the production environment, its variables or its migration behaviour."
+    },
+    {
+      "id": "drift-no-production-rollback-runbook",
+      "question": "Railway runs `npx prisma migrate deploy` as a pre-deploy step against the production database, but no rollback, recovery or incident procedure is documented anywhere in the repository.",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "ACTION_REQUIRED",
+      "reason": "A forward-only migration against production with no documented rollback path is an operational gap. It is recorded rather than invented; production_deploy is prohibited for agents, so this does not block agent work."
+    },
+    {
+      "id": "integration-suite-and-coverage-not-run",
+      "question": "The full backend integration suite and the coverage report could not be executed during setup because the Docker daemon is not running on this host, so the >=70% line-coverage acceptance criterion and the 100+ integration assertions are unverified in this session.",
+      "priority": "DEFERRED_OBSERVABLE",
+      "status": "OPEN",
+      "resolutionClass": "DEFERRED_OBSERVABLE",
+      "reason": "Backend typecheck, backend lint, 44 backend unit tests, frontend typecheck, frontend lint and the frontend production build were all executed and passed. The integration suite requires `docker compose up -d` and must be run before any feature/migration/release completion claim."
+    },
+    {
+      "id": "hook-runtime-loading-not-verified",
+      "question": "Whether Claude Code and Codex actually load and trust the generated hook configuration, and whether a fresh agent session behaves correctly under it, has not been verified in a live runtime.",
+      "priority": "DEFERRED_OBSERVABLE",
+      "status": "OPEN",
+      "resolutionClass": "DEFERRED_OBSERVABLE",
+      "reason": "Generation and static validation prove file syntax and script executability only. Real hook loading, permission-prompt behaviour and fresh-agent readiness remain NOT_VERIFIED until observed in a new session."
+    },
+    {
+      "id": "drift-guard-text-matching-bypasses",
+      "question": "A security review on 2026-08-11 verified by execution that both preventive layers match raw command text. Quote-splitting (for example `npx prisma \"db\" \"push\"` or `npm \"publish\"`) executes an identical command while defeating the native deny globs and the guard.py regexes simultaneously. guard.py additionally does not classify: `prisma migrate deploy`/`migrate dev` (only `reset`, so the fail-closed environment-target check never runs), `npm run db:migrate:deploy`, `psql ... DELETE FROM`, a direct `tsx prisma/seed.ts`, any `railway` subcommand, `gh secret set`, `gh workflow run`, or `printenv` piped into curl with a glued short option. guard.py also never inspects a push destination ref, so a refspec push to main arrives as an ordinary git_remote_write.",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "ACTION_REQUIRED",
+      "reason": "Mitigated but not closed. The native deny list was extended to cover refspec and flag forms of protected-branch pushes, hook-skipping flags anywhere, deletion of .git/hooks/*, every railway subcommand, and gh pr merge / secret set / secret delete / workflow run / api DELETE. The pre-push hook remains the only refspec-proof branch check because it reads git's resolved remote_ref. The decisive mitigation is that there is no `allow` list and defaultMode is `default`, so Claude Code prompts for essentially every Bash command and an unclassified command is never silent; adding a broad allow entry, or running in accept-edits or bypass mode, would make every gap above silently exploitable. A real fix needs argv tokenization inside scripts/agent/guard.py, which is generated and hash-managed by ac-start-project, so it must be fixed upstream in the skill rather than patched here. Documented in docs/architecture/ENFORCEMENT.md under 'Known bypasses'."
+    },
+    {
+      "id": "drift-git-hooks-not-in-protected-paths",
+      "question": "agent-policy.json protectedPaths does not include .git/hooks/**, so deleting or truncating .git/hooks/pre-push is classified `allow` by guard.py, even though that hook is the only refspec-proof protected-branch control in the repository.",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "ACTION_REQUIRED",
+      "reason": "Mitigated at the native permission layer by deny entries covering removal of .git/hooks/* and Edit/Write against .git/hooks/**. It is not closable through the decision snapshot because ac-start-project derives protectedPaths from a fixed internal list with no input channel, so closing it properly needs an upstream skill change."
+    }
+  ],
+  "procedureCapabilities": [
+    {
+      "id": "local-bootstrap",
+      "description": "Clean-checkout bootstrap to a running, seeded local stack",
+      "required": true,
+      "status": "REPRESENTED",
+      "projection": "skill:local-bootstrap",
+      "sources": [
+        "README.md",
+        "docs/02-technical-requirements.md"
+      ]
+    },
+    {
+      "id": "validation-workflow",
+      "description": "Run the project's Definition of Green at the right profile and report honestly what it proves",
+      "required": true,
+      "status": "REPRESENTED",
+      "projection": "skill:full-validation",
+      "sources": [
+        "docs/01-project-requirements.md",
+        "docs/02-technical-requirements.md",
+        "README.md"
+      ]
+    },
+    {
+      "id": "schema-migration-workflow",
+      "description": "Prisma schema change with committed migration, generated client, SQL review and replay proof",
+      "required": true,
+      "status": "REPRESENTED",
+      "projection": "skill:schema-change",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/05-backend-schema-api.md",
+        "docs/06-implementation-plan.md"
+      ]
+    },
+    {
+      "id": "api-contract-change",
+      "description": "Changing an endpoint's shape, status codes or query semantics",
+      "required": true,
+      "status": "RUNBOOK",
+      "projection": "rule:backend-api-contract",
+      "sources": [
+        "docs/05-backend-schema-api.md",
+        "docs/04-application-flow.md"
+      ],
+      "reason": "docs/05 is the contract of record and the scoped rule carries the procedure; a separate skill would duplicate it."
+    },
+    {
+      "id": "release-readiness",
+      "description": "Full-project completion: release-profile gate, coverage, required reviews, manual acceptance pass",
+      "required": true,
+      "status": "RUNBOOK",
+      "projection": "policy:completionPolicy.releaseCriteria",
+      "sources": [
+        "docs/01-project-requirements.md",
+        "docs/06-implementation-plan.md"
+      ]
+    },
+    {
+      "id": "production-deploy",
+      "description": "Deploying the Railway services",
+      "required": false,
+      "status": "NOT_APPLICABLE",
+      "projection": "policy:approvals.prohibited",
+      "sources": [
+        "decision:approvals"
+      ],
+      "reason": "Production deployment is prohibited for agents, so no agent-executable procedure exists. Railway deploys are triggered by humans from the platform."
+    },
+    {
+      "id": "local-database-recovery",
+      "description": "Local/test database recovery and migration-chain restore: rebuild from committed migrations after a bad local schema state",
+      "required": true,
+      "status": "RUNBOOK",
+      "projection": "skill:schema-change",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "docs/06-implementation-plan.md"
+      ],
+      "reason": "docs/02 \u00a714 and docs/06 Phase 16 define the recovery path: `prisma migrate reset` (local only) drops, recreates and re-applies every committed migration and re-seeds, and `docker compose down -v && up -d` followed by `migrate deploy` proves the committed chain rebuilds a working database from empty. Both are approval-gated destructive local actions and are carried as steps 9-10 of the schema-change procedure. This covers local and test only \u2014 it is not a production rollback."
+    },
+    {
+      "id": "production-rollback",
+      "description": "Rolling back a bad Railway deployment or a migration applied to production",
+      "required": false,
+      "status": "MISSING",
+      "projection": "drift:drift-no-production-rollback-runbook",
+      "sources": [
+        "observed:backend/railway.json",
+        "observed:frontend/railway.json"
+      ],
+      "reason": "The repository configures a Railway production deployment with pre-deploy migrations but documents no rollback or recovery procedure. Recorded as known drift rather than invented."
+    }
+  ],
+  "reviewCapabilities": {
+    "codeReview": {
+      "status": "CONFIGURED",
+      "requiredProfiles": [
+        "feature",
+        "migration",
+        "release"
+      ],
+      "provider": "Claude Code built-in code-reviewer subagent",
+      "evidenceMode": "review_evidence",
+      "reason": "Correctness, structure, edge cases and missing tests on the diff. Address every CRITICAL and HIGH finding before committing or opening a PR."
+    },
+    "securityReview": {
+      "status": "CONFIGURED",
+      "requiredProfiles": [
+        "feature",
+        "migration",
+        "release"
+      ],
+      "provider": "Claude Code built-in security-reviewer subagent",
+      "evidenceMode": "review_evidence",
+      "reason": "Required broadly because most of this application touches authentication, per-project authorization, Zod validation boundaries, Prisma queries, environment/secret handling or the error envelope."
+    },
+    "architectureReview": {
+      "status": "NOT_APPLICABLE",
+      "requiredProfiles": [],
+      "reason": "The architecture is frozen by docs/02 \u00a72-\u00a74 and the documented deviation in docs/01 \u00a711 (no DAO/repository layer). Introducing a new layer, service or infrastructure component is out-of-scope invented scope requiring a human scope decision, not an agent-run architecture review."
+    }
+  },
+  "sharedEnforcement": {
+    "status": "CONFIGURED",
+    "platform": "github-actions",
+    "reason": "'.github/workflows/ci.yml' runs on pull requests targeting master, main or develop: a backend job with a postgres:16-alpine service that runs prisma migrate deploy, typecheck, lint and tests with coverage, and a frontend job running typecheck and build. Whether it is a required merge gate depends on branch protection on the Git host, which is not verifiable from the repository."
+  },
+  "baselines": {},
+  "readiness": {
+    "level": "H4",
+    "nextLevel": "H5",
+    "gaps": [
+      "H34: real selected-agent Harness adapter loading/enforcement has not been proven.",
+      "H39: Harness self-validation/proving has not been recorded as PASSED."
+    ],
+    "blockers": []
+  },
+  "readinessDimensions": {
+    "contextCompleteness": "COMPLETE",
+    "designReconciliation": "KNOWN_NONBLOCKING_DRIFT",
+    "localEnforcement": "CONFIGURED_UNVERIFIED_RUNTIME",
+    "sharedEnforcement": "CONFIGURED",
+    "validationMaturity": "CONFIGURED",
+    "reviewCapability": "CONFIGURED_OR_NOT_APPLICABLE",
+    "autonomyReadiness": "NOT_LOOP_READY"
+  },
+  "runtimeRequirements": {
+    "pythonMajor": 3,
+    "command": "python3",
+    "description": "Python 3 available as `python3` is required by generated local hooks/scripts. Codex Windows hooks use `py -3`.",
+    "setupVerification": "PASSED_ON_SETUP_HOST"
+  },
+  "controls": [
+    {
+      "name": "pre-action safety",
+      "status": "CONFIGURED_UNVERIFIED_RUNTIME"
+    },
+    {
+      "name": "completion gate",
+      "status": "CONFIGURED_UNVERIFIED_RUNTIME"
+    },
+    {
+      "name": "source drift",
+      "status": "ACTIVE"
+    },
+    {
+      "name": "dependency/secret integrity",
+      "status": "ACTIVE"
+    }
+  ],
+  "managedHashes": {
+    ".claude/rules/backend-authorization.md": "8f38e2949909f824dfca8f3413edcc4c289eb1bb4996820478ed73c1d366daee",
+    ".claude/rules/backend-api-contract.md": "99a8c9fba7ab90923952fde076fb9a7a7ff713a818334ad4d6eeff93eaae4116",
+    ".claude/rules/backend-persistence.md": "d10afd8e6acfa68c48249ac473e038f982c0b75b5f1a4105f005289b128386c7",
+    ".claude/rules/backend-testing.md": "ef3e4cc2702e56c1b4c8c3408e0e39595805527e8e2d8783f9a92b60edbc9566",
+    ".claude/rules/frontend-conventions.md": "b1f4c9dc14c4b132fccef7fac005cfd07914ce8269e2e80ee3260a9cb8f7cc9e",
+    ".claude/skills/local-bootstrap/SKILL.md": "dbaecccfd040b96efd4faf7d732fc867a3681e400b9322787641d8c604642c38",
+    ".claude/skills/full-validation/SKILL.md": "9c38d15307cc6c2e0ba8f886fca1f0c3d0329e421c81bf52ca7456e9f1c1aadc",
+    ".claude/skills/schema-change/SKILL.md": "97a2bc61cf6195f2c1981bad230fbe5187a4df13c1cd2f399de8f44a70d02189",
+    ".agents/skills/local-bootstrap/SKILL.md": "dbaecccfd040b96efd4faf7d732fc867a3681e400b9322787641d8c604642c38",
+    ".agents/skills/full-validation/SKILL.md": "9c38d15307cc6c2e0ba8f886fca1f0c3d0329e421c81bf52ca7456e9f1c1aadc",
+    ".agents/skills/schema-change/SKILL.md": "3e476ba1941fb0a6ae81c9033eace7e8f3005185aa15b38e3a7400637945ecbe",
+    ".agents/skills/schema-change/agents/openai.yaml": "07f864d62535241f9edab8aa7bd923a72e29f8793657bae73125f6f96b7eab75",
+    "scripts/agent/common.py": "d187dbe47c21b896e0c5b67c8d5be8668d7f54c787ecae2008a0d6db8d2cb7f3",
+    "scripts/agent/guard.py": "5bd908067266c4617b1c637c71388d3547b90b11ff1154578978649feb768f56",
+    "scripts/agent/check.py": "c2c9dc0dd3c574e078c5079b733bfe482d702ea114ef60b12f066acc33827af4",
+    "scripts/agent/status.py": "42ba5719756dcb25eeff61ae1acb2109d7efbdec2bbd7d9ce19b3b27a66b36fb",
+    "scripts/agent/agent.py": "c854447d3b8e9d1b692ced224997d95774cf0c1a3c3272e586187edef5491ec6"
+  },
+  "managedSectionHashes": {
+    "AGENTS.md": "2edd8acdfe0554dac29bd5e769254fb28108802b07b138db2cebb086287e5ecd",
+    "backend/AGENTS.md": "353352f630bc11c5bf5214ae56b92b29c3100da2139d54aa6152168573c2f913",
+    "frontend/AGENTS.md": "3d901901bc95a34d86799769de59f7eed8471a64bb56da9c36d317cbc34c87f3",
+    "CLAUDE.md": "6331f367530a0fc4be0362fc2de78afe8f73eb3ac4d00a5245b44f8b002bcc6e"
+  }
+}

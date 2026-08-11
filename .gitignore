@@ -25,3 +25,13 @@ coverage/
 .vscode/
 output/
 IssueHub_Blue_UI_Prototype/
+
+# ac-start-project:v5-managed:start
+.claude/settings.local.json
+.agent-cache/
+scripts/agent/__pycache__/
+.env
+.env.*
+!.env.example
+!**/.env.example
+# ac-start-project:v5-managed:end

@@ -89,14 +89,20 @@ Frontend URL: `http://localhost:5173`
 
 ## Scripts
 
-### Root Helpers
+### Quality Gate
+
+The repository-wide gate is a single Python entry point (requires Python 3, no extra packages). It
+reads `agent-policy.json` and runs the real per-app commands.
 
 | Command | Description |
 |---|---|
-| `./scripts/setup.sh` | Create local env files, start Docker, install dependencies, generate Prisma client, run migrations, seed data |
-| `./scripts/verify.sh` | Fast backend typecheck and unit-test pass |
-| `./scripts/check.sh` | Full quality gate for backend and frontend |
-| `./scripts/db-verify.sh` | Rebuilds the development database from committed migrations |
+| `python3 -B scripts/agent/check.py --profile task` | Fast, Docker-free: backend typecheck + lint + unit tests, frontend typecheck + lint |
+| `python3 -B scripts/agent/check.py --profile feature` | Adds the full backend suite (`npm test`) — needs the Postgres container running |
+| `python3 -B scripts/agent/check.py --profile migration` | Feature checks for a schema change |
+| `python3 -B scripts/agent/check.py --profile release` | Adds backend coverage (≥70% lines) and the frontend production build |
+| `python3 -B scripts/agent/status.py` | Prints project readiness, controls, review capabilities and known drift |
+
+Setting up a clean checkout is the [Quick Start](#quick-start) sequence above.
 
 ### Backend
 
@@ -269,10 +275,11 @@ npm run prisma:generate
 
 ## Testing and Quality
 
-Run the full project quality gate:
+Run the full project quality gate (start Postgres first — the integration suite needs it):
 
 ```bash
-./scripts/check.sh
+docker compose up -d
+python3 -B scripts/agent/check.py --profile feature
 ```
 
 Run backend tests directly:
@@ -328,8 +335,9 @@ backend/                 Express API, Prisma schema, migrations, seed data, test
 frontend/                React single-page application
 docker/                  PostgreSQL initialization scripts
 docs/                    Technical and product documentation
-scripts/                 Setup, verification, and quality-gate scripts
+scripts/agent/           Quality gate and safety scripts used by the AI-agent harness
 docker-compose.yml       Local PostgreSQL 16 setup
+AGENTS.md / CLAUDE.md    Operating contract for AI coding agents (see agent-policy.json)
 ```
 
 Additional technical documentation is available in `docs/`.
