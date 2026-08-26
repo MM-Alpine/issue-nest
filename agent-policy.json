@@ -14,25 +14,25 @@
   "sources": [
     {
       "path": "docs/01-project-requirements.md",
-      "sha256": "957cbc754302c38189b7ae5c788f03c1dbad6c31dbfbee63e93931de0debe8e0",
+      "sha256": "0c64a1e37e5adaeceb25a9b70289a8ee563be58abfcb4beedfab8f025155e9ed",
       "trust": "AUTHORITATIVE_REQUIREMENT",
-      "authority": "Authoritative for product intent, scope boundaries and acceptance criteria. Its status header ('Planning. No application code written yet.') is stale \u2014 backend and frontend are implemented.",
+      "authority": "Authoritative for product intent, scope boundaries and acceptance criteria, including the 2026-08-11 approved scope expansion in \u00a76.1 (email notifications, FR-26..FR-35) which overrides exactly two entries of the \u00a76 out-of-scope list. Its status header ('Planning. No application code written yet.') is stale \u2014 backend and frontend are implemented.",
       "intentAuthority": "AUTHORITATIVE",
       "realityAuthority": "INFORMATIVE",
       "currentness": "PARTIALLY_STALE",
       "role": "REQUIREMENT",
-      "purpose": "Product requirements: goals, roles, MVP in/out of scope, FR-1..FR-25, non-functional requirements, acceptance criteria, assumptions A1..A20, documented deviations"
+      "purpose": "Product requirements: goals, roles, MVP in/out of scope, the \u00a76.1 approved email-notification scope expansion, FR-1..FR-35, non-functional requirements, acceptance criteria, assumptions A1..A20, documented deviations"
     },
     {
       "path": "docs/02-technical-requirements.md",
-      "sha256": "6c7ba796c45a3ade62731e6b18e3f4d574aa43d9e9919830942cbac843d3a324",
+      "sha256": "bdfb45e287dbbd5e2cfc781944ed5a3a1877124461411a268ed8e3529e802e94",
       "trust": "AUTHORITATIVE_DESIGN",
-      "authority": "Authoritative for stack, layering, cross-cutting technical rules and (as of the \u00a716 added during Harness setup) the Railway deployment model. Its \u00a713 per-app .env.example layout remains superseded by the single root .env plus backend/scripts/with-env.sh.",
+      "authority": "Authoritative for stack, layering, cross-cutting technical rules, the \u00a716 Railway deployment model and the \u00a717 email-notification architecture (transactional outbox, provider abstraction, deep-link security model, delivery guarantees). Its \u00a713 per-app .env.example layout remains superseded by the single root .env plus backend/scripts/with-env.sh.",
       "intentAuthority": "AUTHORITATIVE",
       "realityAuthority": "SUPPORTING",
       "currentness": "PARTIALLY_STALE",
       "role": "APPROVED_DESIGN",
-      "purpose": "Stack with version targets, architecture and layer rules, auth/authz, validation, error model, CORS, testing approach, test database strategy, environment variables, Prisma command guide, trade-offs"
+      "purpose": "Stack with version targets, architecture and layer rules, auth/authz, validation, error model, CORS, testing approach, test database strategy, environment variables, Prisma command guide, trade-offs, \u00a716 deployment, \u00a717 email notifications"
     },
     {
       "path": "docs/03-ui-ux-design.md",
@@ -47,9 +47,9 @@
     },
     {
       "path": "docs/04-application-flow.md",
-      "sha256": "a873673736a0c3e5c06c27aaeb1def44c6482cb4c7df94aa011416a4020b2af5",
+      "sha256": "66ec13f4f0effbd4f0b7d3301ea60355055603bfb685c4d1d6d489d2b5decb66",
       "trust": "AUTHORITATIVE_DESIGN",
-      "authority": "Authoritative for request/response flow and issue-query semantics (\u00a710). It predates the shipped `mine=true` filter, member role change/removal and member-candidates flows, which docs/05 does cover.",
+      "authority": "Authoritative for request/response flow and issue-query semantics (\u00a710), and for the notification enqueue/delivery lifecycles (\u00a718-\u00a719). It still predates the shipped `mine=true` filter, member role change/removal and member-candidates flows, which docs/05 does cover.",
       "intentAuthority": "AUTHORITATIVE",
       "realityAuthority": "SUPPORTING",
       "currentness": "PARTIALLY_STALE",
@@ -58,20 +58,20 @@
     },
     {
       "path": "docs/05-backend-schema-api.md",
-      "sha256": "d66daa6a731345629e6e22e85f1a3d07a863d23a3c7d1a61dc3ef863e124dedd",
+      "sha256": "8b34434d005ebfffa0793e9dfcdc238a9d15d3d3be52ce766918d1c4e179ed50",
       "trust": "AUTHORITATIVE_CONTRACT",
-      "authority": "The API/data contract of record. Verified current: it documents member-candidates, mine=true, PATCH/DELETE member endpoints and LAST_MAINTAINER, which match the implemented routes.",
+      "authority": "The API/data contract of record. Verified current: it documents member-candidates, mine=true, PATCH/DELETE member endpoints, LAST_MAINTAINER and the \u00a71.8 NotificationOutbox table with its per-event payload contract, all matching the implemented schema and routes. The notification work added no endpoint.",
       "intentAuthority": "AUTHORITATIVE",
       "realityAuthority": "AUTHORITATIVE",
       "currentness": "CURRENT",
       "role": "APPROVED_DESIGN",
-      "purpose": "The authoritative data model and REST API contract: Prisma schema, keys/indexes, delete behaviour, permission matrix, endpoint summary, per-endpoint request/response shapes, status codes, error examples, transaction requirements, seed data"
+      "purpose": "The authoritative data model and REST API contract: Prisma schema including NotificationOutbox (\u00a71.8), keys/indexes, delete behaviour, permission matrix, endpoint summary, per-endpoint request/response shapes, status codes, error examples, transaction requirements, seed data"
     },
     {
       "path": "docs/06-implementation-plan.md",
-      "sha256": "e3017fd8f10e58458f3d1262217336f37c79f6d47e4e9559e513405b3147c4bc",
+      "sha256": "165c8908c4b425d74ef098f794f4e05a222a75075ede93f1aa2cff4f583eeeef",
       "trust": "AUTHORITATIVE_REQUIREMENT",
-      "authority": "Authoritative for the mandatory test checklist and the cut order. Its phase narrative is written as future work although phases 2\u201319 are implemented.",
+      "authority": "Authoritative for the mandatory test checklist (\u00a72, including the notification checklist lines) and the cut order. Its phase narrative is written as future work although phases 2-19 and the approved notification phase are implemented.",
       "intentAuthority": "AUTHORITATIVE",
       "realityAuthority": "INFORMATIVE",
       "currentness": "PARTIALLY_STALE",
@@ -80,9 +80,9 @@
     },
     {
       "path": "docs/architecture/INVARIANTS.md",
-      "sha256": "876048ab5d2e667b1be1e251d4f470c6cf54725360c73cd8e8ed09a478b6ff77",
+      "sha256": "8056d778f3522cba2074843779eeb53791901ee0cf1e984987896ec8662ca6b7",
       "trust": "AUTHORITATIVE_DESIGN",
-      "authority": "Verified against backend/src/shared/permissions.ts, backend/prisma/schema.prisma and backend/vitest.config.ts; its 18 invariants still describe the implementation.",
+      "authority": "Verified against backend/src/shared/permissions.ts, backend/src/modules/notifications/*, backend/prisma/schema.prisma and backend/vitest.config.ts; its 23 invariants \u2014 including #19-#23 for notifications \u2014 still describe the implementation.",
       "intentAuthority": "AUTHORITATIVE",
       "realityAuthority": "SUPPORTING",
       "currentness": "CURRENT",
@@ -91,9 +91,9 @@
     },
     {
       "path": "docs/architecture/ENFORCEMENT.md",
-      "sha256": "2d08dd4e63df865e1a1332ccf1071892ef0154a2cabaaf8ffb3390016e999a72",
+      "sha256": "e570c3d7565f26579e31629eda18e57485b1388a49dcaff86f4e5d8f20e000ad",
       "trust": "SUPPORTING",
-      "authority": "Rewritten during Harness setup around the controls that now exist (scripts/agent/guard.py and check.py behind native Claude/Codex hooks, .claude/settings.json deny/ask, the local pre-push hook and GitHub Actions). Authoritative for which rules block versus merely advise, and for the 'do not overclaim' reporting rule.",
+      "authority": "Rewritten during Harness setup around the controls that now exist (scripts/agent/guard.py and check.py behind native Claude/Codex hooks, .claude/settings.json deny/ask, the local pre-push hook and GitHub Actions). Authoritative for which rules block versus merely advise, for the honest self-report that invariants #19-#23 are test-detected rather than preventively blocked, and for the 'do not overclaim' reporting rule.",
       "intentAuthority": "AUTHORITATIVE",
       "realityAuthority": "INFORMATIVE",
       "currentness": "CURRENT",
@@ -102,9 +102,9 @@
     },
     {
       "path": "README.md",
-      "sha256": "454e0e4c8a6cab11b9f596c65033dea69bebb27577236b5bd0964ea67501e42a",
+      "sha256": "a11a7e11f103a1ce92413aa92cdde3c65b4b5b43948f4dfb4aa7d8e2a9257401",
       "trust": "AUTHORITATIVE_OPERATIONS",
-      "authority": "Current and verified: the root .env workflow, per-app npm scripts, the endpoint list and the quality-gate section all match the implementation. Its \u00a7Scripts section was reconciled during Harness setup to reference scripts/agent/check.py after the shell wrappers were removed in commit 3e5c602.",
+      "authority": "Current and verified: the root .env workflow (including the six notification variables), per-app npm scripts, the endpoint list, the notification section and the quality-gate section all match the implementation. Its \u00a7Scripts section was reconciled during Harness setup to reference scripts/agent/check.py after the shell wrappers were removed in commit 3e5c602.",
       "intentAuthority": "SUPPORTING",
       "realityAuthority": "AUTHORITATIVE",
       "currentness": "CURRENT",
@@ -533,6 +533,9 @@
     },
     "change-boundaries": {
       "source": "derived from docs/01 \u00a76, docs/02 \u00a714 and the observed protected configuration surface"
+    },
+    "scope-expansion-email-notifications": {
+      "source": "explicit human approval recorded in docs/01 \u00a76.1 (2026-08-11), implemented as a transactional outbox per docs/02 \u00a717 and docs/05 \u00a71.8; harness reconciled to the shipped implementation without changing approval, protection or gate policy"
     }
   },
   "projectionCoverage": {
@@ -543,14 +546,16 @@
         "docs/01-project-requirements.md",
         "docs/architecture/INVARIANTS.md",
         "observed:backend/src/app.ts",
-        "observed:backend/src/shared/permissions.ts"
+        "observed:backend/src/shared/permissions.ts",
+        "observed:backend/src/modules/notifications/notifications.processor.ts"
       ],
       "projections": [
         "AGENTS.md#Architecture and engineering model",
         "rule:backend-authorization",
-        "rule:frontend-conventions"
+        "rule:frontend-conventions",
+        "rule:backend-notifications"
       ],
-      "summary": "Two independent apps, no monorepo tool. Backend pipeline cors -> express.json -> router -> authenticate -> validate(Zod) -> controller -> service -> errorHandler, with thin controllers, services owning authorization/business rules/Prisma, a single Prisma singleton, and no DAO/repository layer by documented deviation (docs/01 \u00a711). Frontend keeps server state in TanStack Query, auth in one Context and issue filters in the URL. Files stay around 300 lines."
+      "summary": "Two independent apps, no monorepo tool. Backend pipeline cors -> express.json -> router -> authenticate -> validate(Zod) -> controller -> service -> errorHandler, with thin controllers, services owning authorization/business rules/Prisma, a single Prisma singleton, and no DAO/repository layer by documented deviation (docs/01 \u00a711). Notifications add one non-HTTP module: backend/src/modules/notifications has no router and no controller \u2014 business services enqueue outbox rows inside their own transaction and a processor driven either by a setInterval worker or by a one-shot drain script sends them out of band through a two-member EmailProvider interface. Frontend keeps server state in TanStack Query, auth in one Context and issue filters in the URL, and gained no notification surface at all. Files stay around 300 lines."
     },
     "authorizationSecurity": {
       "status": "COVERED",
@@ -565,9 +570,10 @@
       "projections": [
         "AGENTS.md#Security, authorization, and trust boundaries",
         "rule:backend-authorization",
+        "rule:backend-notifications",
         "policy:approvals"
       ],
-      "summary": "Authorization is server-side per resource, centralised in backend/src/shared/permissions.ts: non-members get 404 to hide existence, members with insufficient role get 403, MAINTAINER may change any issue field while a reporting MEMBER may change only title/description/priority, status and assigneeId are maintainer-only including at creation, assignee must be a project member else 422, only maintainers delete issues, and a project can never be left with zero maintainers. passwordHash is never selected into a response, JWT carries only sub/iat/exp with roles read per request, JWT_SECRET must be >= 32 chars and env parsing fails fast. Rate limiting, helmet, token revocation and audit logging are documented non-goals."
+      "summary": "Authorization is server-side per resource, centralised in backend/src/shared/permissions.ts: non-members get 404 to hide existence, members with insufficient role get 403, MAINTAINER may change any issue field while a reporting MEMBER may change only title/description/priority, status and assigneeId are maintainer-only including at creation, assignee must be a project member else 422, only maintainers delete issues, and a project can never be left with zero maintainers. passwordHash is never selected into a response, JWT carries only sub/iat/exp with roles read per request, JWT_SECRET must be >= 32 chars and env parsing fails fast. Notifications never become an authorization mechanism: recipients are filtered through the same permissions module at enqueue and re-checked immediately before sending (a recipient who lost access is CANCELLED, never mailed), an email link carries no JWT, session, signed token or credential and is built only from APP_BASE_URL plus an existing SPA path, content is limited to a whitelist (project name/key, issue title, action summary, actor display name, from/to values, deep link) with every dynamic value HTML-escaped, and receiving an email grants nothing. Rate limiting, helmet, token revocation and audit logging remain documented non-goals."
     },
     "apiContracts": {
       "status": "COVERED",
@@ -581,20 +587,24 @@
         "AGENTS.md#Contracts, data, and consistency",
         "rule:backend-api-contract"
       ],
-      "summary": "docs/05 is the contract of record for 20 endpoints: named success envelopes, embedded users as exactly {id,name,email}, CUID ids, and the fixed status-code table where 400 covers every validation failure including the empty patch, 404 doubles as not-a-member, 409 covers all uniqueness conflicts and 422 has exactly one use (assignee not a project member). The error envelope { error: { code, message, details? } } comes from one middleware with fixed codes; Prisma P2002 maps to 409 and P2025 to 404 and Prisma text never reaches the client. Issue-list query semantics, defaults and bounds are fixed by docs/04 \u00a710, with semantic (enum-order) sorting, an id tiebreaker, AND-combined filters, rejection rather than clamping of invalid values, and a past-the-end page returning an empty array with honest meta."
+      "summary": "docs/05 is the contract of record for 20 endpoints \u2014 the approved notification expansion added none, and there is no notification endpoint, page or frontend change. Named success envelopes, embedded users as exactly {id,name,email}, CUID ids, and the fixed status-code table where 400 covers every validation failure including the empty patch, 404 doubles as not-a-member, 409 covers all uniqueness conflicts and 422 has exactly one use (assignee not a project member). The error envelope { error: { code, message, details? } } comes from one middleware with fixed codes; Prisma P2002 maps to 409 and P2025 to 404 and Prisma text never reaches the client. Issue-list query semantics, defaults and bounds are fixed by docs/04 \u00a710, with semantic (enum-order) sorting, an id tiebreaker, AND-combined filters, rejection rather than clamping of invalid values, and a past-the-end page returning an empty array with honest meta."
     },
     "transactionsConcurrency": {
       "status": "COVERED",
       "sources": [
         "docs/05-backend-schema-api.md",
         "docs/01-project-requirements.md",
-        "observed:backend/src/modules/projects/projects.service.ts"
+        "docs/02-technical-requirements.md",
+        "docs/architecture/INVARIANTS.md",
+        "observed:backend/src/modules/projects/projects.service.ts",
+        "observed:backend/src/modules/notifications/notifications.service.ts"
       ],
       "projections": [
         "AGENTS.md#Contracts, data, and consistency",
-        "rule:backend-persistence"
+        "rule:backend-persistence",
+        "rule:backend-notifications"
       ],
-      "summary": "Exactly two operations require atomicity: project creation inserts the project and the creator's MAINTAINER membership in one $transaction because a maintainer-less project would be unmanageable, and the issue list runs findMany + count in one $transaction so meta.total cannot disagree with the page. Uniqueness relies on database constraints plus Prisma P2002 rather than a racy read-then-write. There are no queues, workers or background jobs, and status transitions are deliberately unconstrained."
+      "summary": "Seven prisma.$transaction sites. Project creation inserts the project and the creator\u2019s MAINTAINER membership atomically because a maintainer-less project would be unmanageable; the issue list runs findMany + count so meta.total cannot disagree with the page; addMember, createIssue, updateIssue and createComment each write their domain rows and their PENDING NotificationOutbox rows on the same tx handle, so a committed change never loses its notification and a rolled-back one never leaves one behind (INVARIANTS #22); removeMember clears the removed user\u2019s assignments and deletes the membership together, which predates notifications. Uniqueness relies on database constraints plus Prisma P2002 rather than a racy read-then-write. Delivery is out of band and never inline in a request: a row is claimed by a conditional update on (id, status, attempts) so exactly one concurrent pass can win, retries are bounded by NOTIFICATIONS_MAX_ATTEMPTS, and the guarantee is at-least-once intent durability, not exactly-once delivery. There are still no queues or brokers, and issue status transitions are deliberately unconstrained."
     },
     "persistenceMigrations": {
       "status": "COVERED",
@@ -608,9 +618,10 @@
       "projections": [
         "AGENTS.md#Persistence and migration safety",
         "rule:backend-persistence",
-        "skill:schema-change"
+        "skill:schema-change",
+        "drift:drift-local-dev-db-stray-duedate-column"
       ],
-      "summary": "PostgreSQL 16 through Prisma 6 only. The schema exists solely through committed migrations: migrate dev --name for local changes, migrate deploy everywhere else, migrate reset local-only to prove replay, and prisma db push never. Applied migrations are immutable. Enum declaration order (Role, IssueStatus, IssuePriority) is load-bearing because PostgreSQL sorts enums by declaration order, which is what makes semantic priority/status sorting work; reordering after the first migration needs hand-written SQL. ProjectMember keeps its composite PK (projectId,userId), referential actions follow docs/05 \u00a71.6, and compound indexes lead with projectId."
+      "summary": "PostgreSQL 16 through Prisma 6 only. The schema exists solely through committed migrations: migrate dev --name for local changes, migrate deploy everywhere else, migrate reset local-only to prove replay, and prisma db push never. Applied migrations are immutable. Six models: User, Project, ProjectMember, Issue, Comment and NotificationOutbox (docs/05 \u00a71.8), whose @@index([status, createdAt]) is the processor\u2019s only query. Enum declaration order stays load-bearing for all five enums (Role, IssueStatus, IssuePriority, NotificationType, NotificationStatus{PENDING,SENT,FAILED,CANCELLED}) because PostgreSQL sorts enums by declaration order, which is what makes semantic priority/status sorting work; reordering after the first migration needs hand-written SQL. ProjectMember keeps its composite PK (projectId,userId), referential actions follow docs/05 \u00a71.6, and compound indexes lead with projectId. The local issuehub_dev database carries one accepted deviation recorded as drift: a stray Issue.dueDate column from an abandoned migration; issuehub_test is clean and rebuilt from the committed chain."
     },
     "validationErrors": {
       "status": "COVERED",
@@ -639,9 +650,10 @@
         "AGENTS.md#Validation and completion",
         "rule:backend-testing",
         "skill:full-validation",
-        "policy:completionPolicy.releaseCriteria"
+        "policy:completionPolicy.releaseCriteria",
+        "drift:integration-suite-and-coverage-not-run"
       ],
-      "summary": "Vitest + Supertest through buildApp() against a real Postgres test database; Prisma is never mocked and unit tests cover pure logic only. TEST_DATABASE_URL points at issuehub_test and never issuehub_dev, the test schema comes from committed migrations via migrate deploy in globalSetup, all five tables are truncated before each test, and fileParallelism is false. Green is tiered: task = typecheck + lint + unit (Docker-free), feature/migration = the full suite, release = coverage >= 70% lines plus the frontend build. Done adds the docs/06 \u00a72 mandatory checklist, the docs/01 \u00a79 acceptance criteria, performed reviews and reconciled documentation."
+      "summary": "Vitest + Supertest through buildApp() against a real Postgres test database; Prisma is never mocked and unit tests cover pure logic only, including the notification recipient and template helpers, with the email provider injected as a recording double so no test can send mail. TEST_DATABASE_URL points at issuehub_test and never issuehub_dev, the test schema comes from committed migrations via migrate deploy in globalSetup, every table is truncated before each test, and fileParallelism is false \u2014 the integration suite shares one test database and is not concurrency-safe, so only one full-suite run may be in flight at a time. Green is tiered: task = typecheck + lint + unit (Docker-free), feature/migration = the full suite, release = coverage >= 70% lines plus the frontend build. Done adds the docs/06 \u00a72 mandatory checklist including its notification lines, the docs/01 \u00a79 acceptance criteria, performed reviews and reconciled documentation."
     },
     "dependenciesVersions": {
       "status": "COVERED",
@@ -655,7 +667,7 @@
         "AGENTS.md#Dependencies and configuration",
         "policy:components"
       ],
-      "summary": "The dependency set is fixed by docs/02 \u00a71 and baselined as a per-application allowlist; adding any package requires human approval and the packages docs/02 \u00a71 and docs/01 \u00a76 reject by name (Redux/Zustand, MUI/Chakra, Axios, react-hot-toast, lodash, date-fns, react-hook-form, Redis, queues, WebSockets, GraphQL) are hard-rejected by the gate. Documented major-version targets are enforced: Express 5, Prisma 6, Zod 3, bcrypt 6, jsonwebtoken 9, cors 2, TypeScript 5, React 19, React Router 7, TanStack Query 5, Vite 6, Tailwind 4. Both apps use npm with committed lockfiles and no workspace tool."
+      "summary": "The dependency set is fixed by docs/02 \u00a71 and baselined as a per-application allowlist; adding any package requires human approval, and docs/01 \u00a76.1 restates that the approved notification expansion adds no new dependency of any kind \u2014 the outbox is a Postgres table and the worker is a setInterval. The packages docs/02 \u00a71 and docs/01 \u00a76 reject by name (Redux/Zustand, MUI/Chakra, Axios, react-hot-toast, lodash, date-fns, react-hook-form, Redis, queues, WebSockets, GraphQL) are hard-rejected by the gate, and no mail library is permitted. Documented major-version targets are enforced: Express 5, Prisma 6, Zod 3, bcrypt 6, jsonwebtoken 9, cors 2, TypeScript 5, React 19, React Router 7, TanStack Query 5, Vite 6, Tailwind 4. Both apps use npm with committed lockfiles and no workspace tool."
     },
     "environmentSideEffects": {
       "status": "COVERED",
@@ -664,26 +676,31 @@
         "docs/01-project-requirements.md",
         "observed:docker-compose.yml",
         "observed:.github/workflows/ci.yml",
-        "observed:backend/railway.json"
+        "observed:backend/railway.json",
+        "observed:backend/src/config/env.ts",
+        "observed:backend/src/modules/notifications/email.provider.ts"
       ],
       "projections": [
         "AGENTS.md#Environments, deployment, and side effects",
         "policy:environments",
-        "policy:approvals"
+        "policy:approvals",
+        "rule:backend-notifications"
       ],
-      "summary": "Four environments: local (docker-compose Postgres serving issuehub_dev and issuehub_test), test (issuehub_test, rebuilt from committed migrations), ci (GitHub Actions postgres:16-alpine service with throwaway credentials) and production (Railway). Destructive database work is confined to issuehub_dev/issuehub_test with an explicit target and unknown never means local. The application makes no outbound third-party calls \u2014 adding a member sends no email by design. The real side effects are agent actions: Docker lifecycle, database mutation, npm installs, Git remote writes and Railway deploys, each governed by the approval policy."
+      "summary": "Four environments: local (docker-compose Postgres serving issuehub_dev and issuehub_test), test (issuehub_test, rebuilt from committed migrations), ci (GitHub Actions postgres:16-alpine service with throwaway credentials) and production (Railway). Destructive database work is confined to issuehub_dev/issuehub_test with an explicit target and unknown never means local. The application still makes no outbound third-party call: notification delivery goes through the EmailProvider interface whose only implementations are console (logs a masked recipient, subject and plain deep link through the tiny logger) and noop (discards), neither of which imports a client or opens a socket, so no local run and no test can send real mail and no real provider is implemented; production must set EMAIL_PROVIDER=noop rather than inherit the console default. Configuration comes from backend/src/config/env.ts, which fails fast and adds six variables: APP_BASE_URL (absolute http(s), trailing slash trimmed, default http://localhost:5173), EMAIL_PROVIDER (console|noop, default console), EMAIL_FROM (default \"IssueHub <no-reply@issuehub.local>\"), NOTIFICATIONS_MAX_ATTEMPTS (default 3, range 1-10), NOTIFICATIONS_BATCH_SIZE (default 20, range 1-200) and NOTIFICATIONS_POLL_INTERVAL_MS (default 15000, 0 disables the in-process worker). The real side effects are agent actions: Docker lifecycle, database mutation, npm installs, Git remote writes and Railway deploys, each governed by the approval policy."
     },
     "scopeNonGoals": {
       "status": "COVERED",
       "sources": [
         "docs/01-project-requirements.md",
-        "docs/06-implementation-plan.md"
+        "docs/06-implementation-plan.md",
+        "docs/architecture/INVARIANTS.md"
       ],
       "projections": [
         "AGENTS.md#Product behavior and scope",
-        "rule:frontend-conventions"
+        "rule:frontend-conventions",
+        "rule:backend-notifications"
       ],
-      "summary": "Build only the docs/01 \u00a76 MVP list. The out-of-scope list is forbidden invented scope: password reset, email/invitations, token revocation or refresh tokens, attachments, labels/epics/boards, audit log, notifications, comment edit/delete, markdown, saved filters, bulk actions, project edit/delete, admin roles, organisations, dark mode, i18n, rate limiting, Redis/queues/WebSockets/GraphQL/microservices/Kubernetes, AI features, and a frontend test suite. Under time pressure cut from the top of the docs/06 \u00a74 order and never below the line: permission enforcement and its tests, search/filter/sort/pagination, committed migrations and their verification, the four UI states, and the README."
+      "summary": "Build only the docs/01 \u00a76 MVP list plus the single approved expansion in docs/01 \u00a76.1 (email notifications, approved by the human owner on 2026-08-11), which overrides exactly two entries of the out-of-scope list \u2014 email sending and notifications \u2014 and nothing else. Still forbidden invented scope: password reset, invitations (adding a member stays a form-only flow against an existing account), token revocation or refresh tokens, attachments, labels/epics/boards, audit log, @mentions, an in-app notification feed, notification preferences or unsubscribe, comment edit/delete, markdown, saved filters, bulk actions, project edit/delete, admin roles, organisations, dark mode, i18n, rate limiting, Redis/queues/WebSockets/GraphQL/microservices/Kubernetes, AI features, a frontend test suite, and any new dependency. Under time pressure cut from the top of the docs/06 \u00a74 order and never below the line: permission enforcement and its tests, search/filter/sort/pagination, committed migrations and their verification, the four UI states, and the README."
     },
     "gitChangeManagement": {
       "status": "COVERED",
@@ -725,9 +742,10 @@
         "policy:procedureCapabilities",
         "skill:local-bootstrap",
         "skill:full-validation",
-        "skill:schema-change"
+        "skill:schema-change",
+        "rule:backend-notifications"
       ],
-      "summary": "Three repeatable procedures are represented as project skills: local-bootstrap (env, Docker, installs, generate, migrate, seed), full-validation (profile-appropriate gate with honest reporting) and schema-change (approval-gated migration with SQL review and replay proof). API contract changes are carried by the backend-api-contract rule over docs/05, and release readiness by the release criteria in machine policy. Production deploy is not applicable because it is prohibited for agents, and production rollback is explicitly MISSING rather than invented."
+      "summary": "Three repeatable procedures are represented as project skills: local-bootstrap (env, Docker, installs, generate, migrate, seed), full-validation (profile-appropriate gate with honest reporting) and schema-change (approval-gated migration with SQL review and replay proof). API contract changes are carried by the backend-api-contract rule over docs/05, release readiness by the release criteria in machine policy, and notification outbox operations (the setInterval worker or `npm run notifications:drain`) by the backend-notifications rule over docs/02 \u00a717.5. Production deploy is not applicable because it is prohibited for agents, and production rollback is explicitly MISSING rather than invented."
     },
     "reviewCapabilities": {
       "status": "COVERED",
@@ -761,7 +779,8 @@
       "priority": "IMPORTANT",
       "status": "OPEN",
       "resolutionClass": "DOCUMENTATION_DRIFT",
-      "reason": "The requirements, acceptance criteria, assumptions, cut order and mandatory test checklist in these documents remain authoritative and accurate; only the lifecycle framing is stale. Recorded so future agents read them as approved intent rather than as a description of current reality."
+      "reason": "Lifecycle framing only is stale; the requirements stay authoritative.",
+      "detail": "The requirements, acceptance criteria, assumptions, cut order and mandatory test checklist in these documents remain authoritative and accurate; only the lifecycle framing is stale. Recorded so future agents read them as approved intent rather than as a description of current reality."
     },
     {
       "id": "drift-docs-02-env-layout-superseded",
@@ -769,7 +788,8 @@
       "priority": "IMPORTANT",
       "status": "OPEN",
       "resolutionClass": "DOCUMENTATION_DRIFT",
-      "reason": "The implemented single-root layout is intentional and documented in the README, which is authoritative for reality here. docs/02 \u00a713 remains authoritative for which variables must exist and for the JWT_SECRET >= 32 character rule."
+      "reason": "Layout change is intentional; \u00a713 still governs which variables exist.",
+      "detail": "The implemented single-root layout is intentional and documented in the README, which is authoritative for reality here. docs/02 \u00a713 remains authoritative for which variables must exist and for the JWT_SECRET >= 32 character rule."
     },
     {
       "id": "drift-docs-03-visual-language-superseded",
@@ -777,7 +797,8 @@
       "priority": "IMPORTANT",
       "status": "OPEN",
       "resolutionClass": "DOCUMENTATION_DRIFT",
-      "reason": "Only the colour/token table is superseded. docs/03's structural requirements \u2014 page layouts, the four data states, responsive breakpoints, accessibility and reduced-motion behaviour \u2014 still hold and are still cited in frontend/src/index.css."
+      "reason": "Only the colour table is superseded; docs/03 structure still holds.",
+      "detail": "Only the colour/token table is superseded. docs/03's structural requirements \u2014 page layouts, the four data states, responsive breakpoints, accessibility and reduced-motion behaviour \u2014 still hold and are still cited in frontend/src/index.css."
     },
     {
       "id": "drift-docs-04-missing-shipped-flows",
@@ -785,7 +806,8 @@
       "priority": "IMPORTANT",
       "status": "OPEN",
       "resolutionClass": "DOCUMENTATION_DRIFT",
-      "reason": "docs/05 is current and authoritative for these endpoints, so no contract ambiguity exists; docs/04 \u00a710 remains authoritative for issue-list query semantics."
+      "reason": "docs/05 is current for these endpoints; no contract ambiguity.",
+      "detail": "docs/05 is current and authoritative for these endpoints, so no contract ambiguity exists; docs/04 \u00a710 remains authoritative for issue-list query semantics."
     },
     {
       "id": "drift-no-production-rollback-runbook",
@@ -793,15 +815,17 @@
       "priority": "IMPORTANT",
       "status": "OPEN",
       "resolutionClass": "ACTION_REQUIRED",
-      "reason": "A forward-only migration against production with no documented rollback path is an operational gap. It is recorded rather than invented; production_deploy is prohibited for agents, so this does not block agent work."
+      "reason": "Real gap, recorded not invented; deploys are prohibited for agents.",
+      "detail": "A forward-only migration against production with no documented rollback path is an operational gap. It is recorded rather than invented; production_deploy is prohibited for agents, so this does not block agent work."
     },
     {
       "id": "integration-suite-and-coverage-not-run",
-      "question": "The full backend integration suite and the coverage report could not be executed during setup because the Docker daemon is not running on this host, so the >=70% line-coverage acceptance criterion and the 100+ integration assertions are unverified in this session.",
+      "question": "The full backend integration suite and the coverage report require a running Docker daemon, so they cannot be executed in every session and their result must never be inherited from a previous one.",
       "priority": "DEFERRED_OBSERVABLE",
       "status": "OPEN",
       "resolutionClass": "DEFERRED_OBSERVABLE",
-      "reason": "Backend typecheck, backend lint, 44 backend unit tests, frontend typecheck, frontend lint and the frontend production build were all executed and passed. The integration suite requires `docker compose up -d` and must be run before any feature/migration/release completion claim."
+      "reason": "Partly obsolete: suite and coverage have now run and passed; Docker still required.",
+      "detail": "Setup could not run them because the Docker daemon was down. On 2026-08-11 the full backend suite (301 tests) and the coverage report (91.2% lines, threshold 70%) were executed and passed with the container up, so the >=70% acceptance criterion is no longer unverified. The dependency on `docker compose up -d` remains, the suite is not concurrency-safe because it shares one test database, and every future feature/migration/release completion claim must re-run it rather than inherit this result."
     },
     {
       "id": "hook-runtime-loading-not-verified",
@@ -809,7 +833,8 @@
       "priority": "DEFERRED_OBSERVABLE",
       "status": "OPEN",
       "resolutionClass": "DEFERRED_OBSERVABLE",
-      "reason": "Generation and static validation prove file syntax and script executability only. Real hook loading, permission-prompt behaviour and fresh-agent readiness remain NOT_VERIFIED until observed in a new session."
+      "reason": "Static validation proves syntax only, never real hook loading or trust.",
+      "detail": "Generation and static validation prove file syntax and script executability only. Real hook loading, permission-prompt behaviour and fresh-agent readiness remain NOT_VERIFIED until observed in a new session."
     },
     {
       "id": "drift-guard-text-matching-bypasses",
@@ -817,7 +842,8 @@
       "priority": "IMPORTANT",
       "status": "OPEN",
       "resolutionClass": "ACTION_REQUIRED",
-      "reason": "Mitigated but not closed. The native deny list was extended to cover refspec and flag forms of protected-branch pushes, hook-skipping flags anywhere, deletion of .git/hooks/*, every railway subcommand, and gh pr merge / secret set / secret delete / workflow run / api DELETE. The pre-push hook remains the only refspec-proof branch check because it reads git's resolved remote_ref. The decisive mitigation is that there is no `allow` list and defaultMode is `default`, so Claude Code prompts for essentially every Bash command and an unclassified command is never silent; adding a broad allow entry, or running in accept-edits or bypass mode, would make every gap above silently exploitable. A real fix needs argv tokenization inside scripts/agent/guard.py, which is generated and hash-managed by ac-start-project, so it must be fixed upstream in the skill rather than patched here. Documented in docs/architecture/ENFORCEMENT.md under 'Known bypasses'."
+      "reason": "Mitigated natively, not closed; a real fix needs argv tokenization upstream.",
+      "detail": "Mitigated but not closed. The native deny list was extended to cover refspec and flag forms of protected-branch pushes, hook-skipping flags anywhere, deletion of .git/hooks/*, every railway subcommand, and gh pr merge / secret set / secret delete / workflow run / api DELETE. The pre-push hook remains the only refspec-proof branch check because it reads git's resolved remote_ref. The decisive mitigation is that there is no `allow` list and defaultMode is `default`, so Claude Code prompts for essentially every Bash command and an unclassified command is never silent; adding a broad allow entry, or running in accept-edits or bypass mode, would make every gap above silently exploitable. A real fix needs argv tokenization inside scripts/agent/guard.py, which is generated and hash-managed by ac-start-project, so it must be fixed upstream in the skill rather than patched here. Documented in docs/architecture/ENFORCEMENT.md under 'Known bypasses'."
     },
     {
       "id": "drift-git-hooks-not-in-protected-paths",
@@ -825,7 +851,17 @@
       "priority": "IMPORTANT",
       "status": "OPEN",
       "resolutionClass": "ACTION_REQUIRED",
-      "reason": "Mitigated at the native permission layer by deny entries covering removal of .git/hooks/* and Edit/Write against .git/hooks/**. It is not closable through the decision snapshot because ac-start-project derives protectedPaths from a fixed internal list with no input channel, so closing it properly needs an upstream skill change."
+      "reason": "Mitigated by native deny entries; protectedPaths has no input channel.",
+      "detail": "Mitigated at the native permission layer by deny entries covering removal of .git/hooks/* and Edit/Write against .git/hooks/**. It is not closable through the decision snapshot because ac-start-project derives protectedPaths from a fixed internal list with no input channel, so closing it properly needs an upstream skill change."
+    },
+    {
+      "id": "drift-local-dev-db-stray-duedate-column",
+      "question": "The local `issuehub_dev` database still carries an `Issue.dueDate` column left by an abandoned migration whose files were deleted before this session, so the live local schema no longer matches the committed Prisma migration chain and `prisma migrate dev` may report drift.",
+      "priority": "IMPORTANT",
+      "status": "OPEN",
+      "resolutionClass": "ACTION_REQUIRED",
+      "reason": "Human explicitly accepted it; the only safe fix is a destructive, unapproved local rebuild.",
+      "detail": "`issuehub_test` is clean and is rebuilt from the committed chain by `prisma migrate deploy` in globalSetup, so tests, coverage and CI are unaffected and the committed migrations remain the single source of schema truth. Do not \"fix\" this by editing a migration, by `prisma db push`, or by resetting the database without explicit human approval."
     }
   ],
   "procedureCapabilities": [
@@ -921,6 +957,18 @@
         "observed:frontend/railway.json"
       ],
       "reason": "The repository configures a Railway production deployment with pre-deploy migrations but documents no rollback or recovery procedure. Recorded as known drift rather than invented."
+    },
+    {
+      "id": "notification-outbox-operations",
+      "description": "Deliver or inspect pending notification outbox rows out of band",
+      "required": false,
+      "status": "RUNBOOK",
+      "projection": "rule:backend-notifications",
+      "sources": [
+        "docs/02-technical-requirements.md",
+        "observed:backend/src/modules/notifications/drain.ts"
+      ],
+      "reason": "docs/02 \u00a717.5 defines both drivers \u2014 the in-process setInterval worker and the one-shot `npm run notifications:drain` \u2014 and the scoped rule carries them; a separate skill would duplicate it."
     }
   ],
   "reviewCapabilities": {
@@ -1003,8 +1051,9 @@
   "managedHashes": {
     ".claude/rules/backend-authorization.md": "8f38e2949909f824dfca8f3413edcc4c289eb1bb4996820478ed73c1d366daee",
     ".claude/rules/backend-api-contract.md": "99a8c9fba7ab90923952fde076fb9a7a7ff713a818334ad4d6eeff93eaae4116",
-    ".claude/rules/backend-persistence.md": "d10afd8e6acfa68c48249ac473e038f982c0b75b5f1a4105f005289b128386c7",
+    ".claude/rules/backend-persistence.md": "302f3549a1537385709fca808ee1a74677505890be52df0a3bd12411b4028c0e",
     ".claude/rules/backend-testing.md": "ef3e4cc2702e56c1b4c8c3408e0e39595805527e8e2d8783f9a92b60edbc9566",
+    ".claude/rules/backend-notifications.md": "9dab5911be399e346360f0afeb56892e6a02e5aa9fd28a2705dd25bb3de3da8e",
     ".claude/rules/frontend-conventions.md": "b1f4c9dc14c4b132fccef7fac005cfd07914ce8269e2e80ee3260a9cb8f7cc9e",
     ".claude/skills/local-bootstrap/SKILL.md": "dbaecccfd040b96efd4faf7d732fc867a3681e400b9322787641d8c604642c38",
     ".claude/skills/full-validation/SKILL.md": "9c38d15307cc6c2e0ba8f886fca1f0c3d0329e421c81bf52ca7456e9f1c1aadc",
@@ -1020,9 +1069,9 @@
     "scripts/agent/agent.py": "c854447d3b8e9d1b692ced224997d95774cf0c1a3c3272e586187edef5491ec6"
   },
   "managedSectionHashes": {
-    "AGENTS.md": "8cf4fe523b4edf5df1a60882b7822c4fce16ef7410bcde1de9c39805a752e7b1",
-    "backend/AGENTS.md": "353352f630bc11c5bf5214ae56b92b29c3100da2139d54aa6152168573c2f913",
-    "frontend/AGENTS.md": "3d901901bc95a34d86799769de59f7eed8471a64bb56da9c36d317cbc34c87f3",
+    "AGENTS.md": "49caa55ede3371ce0a5a96dcd4283b95db76d2e0e6d9d50a2bad8c602813d037",
+    "backend/AGENTS.md": "e6e97b232a2ea018d9537a85c93d70f4915f180e4d524ff2da244061102b273b",
+    "frontend/AGENTS.md": "437bfe362bb7c69365014aa3071250c26c4ae5abaa91ac88847b0f2d078d00fb",
     "CLAUDE.md": "6331f367530a0fc4be0362fc2de78afe8f73eb3ac4d00a5245b44f8b002bcc6e"
   }
 }

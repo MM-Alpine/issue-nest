@@ -7,7 +7,7 @@ These instructions supplement the repository-root `AGENTS.md` and apply only whi
 
 ### frontend-conventions
 
-**Invariant:** Server state in TanStack Query, filter state in the URL, role-gated UI is usability only, four states on every data view, accessibility basics.
+**Invariant:** TanStack Query for server state, filters in the URL, role-gated UI is usability only, four states.
 
 The frontend is a Vite + React 19 SPA with no component library and no client state manager.
 

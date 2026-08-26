@@ -43,6 +43,25 @@ enum IssuePriority {
   CRITICAL
 }
 
+// Email notification events (approved scope expansion — 01 §6.1). Declaration order is
+// load-bearing here for the same reason as everywhere else in this schema.
+enum NotificationType {
+  PROJECT_MEMBER_ADDED
+  ISSUE_ASSIGNED
+  ISSUE_COMMENT_ADDED
+  ISSUE_STATUS_CHANGED
+  ISSUE_PRIORITY_CHANGED
+}
+
+// Outbox lifecycle, declared in lifecycle order so `orderBy: { status: 'asc' }` lists work
+// still to do first. CANCELLED is *not* a delivery failure — see §1.8.
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -55,6 +74,9 @@ model User {
   reportedIssues  Issue[]   @relation("IssueReporter")
   assignedIssues  Issue[]   @relation("IssueAssignee")
   comments        Comment[]
+
+  notifications   NotificationOutbox[] @relation("NotificationRecipient")
+  actedOn         NotificationOutbox[] @relation("NotificationActor")
 }
 
 model Project {
@@ -67,6 +89,8 @@ model Project {
 
   members ProjectMember[]
   issues  Issue[]
+
+  notifications NotificationOutbox[]
 }
 
 model ProjectMember {
@@ -98,7 +122,8 @@ model Issue {
   reporter User    @relation("IssueReporter", fields: [reporterId], references: [id], onDelete: Restrict)
   assignee User?   @relation("IssueAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 
-  comments Comment[]
+  comments      Comment[]
+  notifications NotificationOutbox[]
 
   @@index([projectId, createdAt])
   @@index([projectId, status])
@@ -119,6 +144,33 @@ model Comment {
 
   @@index([issueId, createdAt])
 }
+
+/// Transactional outbox for email notifications (§1.8). The row is written in the SAME
+/// transaction as the domain change that caused it; delivery happens later, out of band.
+/// `payload` holds only the small, already-authorised values the email renders — never a
+/// comment body, an issue description, or any token.
+model NotificationOutbox {
+  id              String             @id @default(cuid())
+  type            NotificationType
+  status          NotificationStatus @default(PENDING)
+  recipientUserId String
+  projectId       String
+  issueId         String?
+  actorId         String?
+  payload         Json
+  attempts        Int                @default(0)
+  lastError       String?
+  createdAt       DateTime           @default(now())
+  sentAt          DateTime?
+
+  recipient User    @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  actor     User?   @relation("NotificationActor",     fields: [actorId],         references: [id], onDelete: SetNull)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issue     Issue?  @relation(fields: [issueId],   references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])           // the processor's only query: oldest PENDING first
+  @@index([recipientUserId, createdAt])
+}
 ```
 
 ## 1.2 Relationships
@@ -130,10 +182,17 @@ User 1───n Issue        (as reporter,  required)
 User 0/1─n Issue        (as assignee,  optional)
 Issue 1───n Comment
 User 1───n Comment      (as author)
+
+User 1───n NotificationOutbox     (as recipient, required)
+User 0/1─n NotificationOutbox     (as actor,     optional)
+Project 1───n NotificationOutbox
+Issue 0/1─n NotificationOutbox    (absent for a project-level event)
 ```
 
 `User` and `Issue` are joined by **two** distinct relations, which is why both carry explicit
-relation names (`IssueReporter`, `IssueAssignee`) — without them Prisma cannot disambiguate.
+relation names (`IssueReporter`, `IssueAssignee`) — without them Prisma cannot disambiguate. `User`
+and `NotificationOutbox` are joined twice for the same reason (`NotificationRecipient`,
+`NotificationActor`).
 
 ## 1.3 Keys, constraints, indexes
 
@@ -144,6 +203,7 @@ relation names (`IssueReporter`, `IssueAssignee`) — without them Prisma cannot
 | `ProjectMember` | **composite `(projectId, userId)`** | the PK itself | `projectId`→Project, `userId`→User | PK covers `projectId` lookups; extra index on `userId` |
 | `Issue` | `id` (cuid) | — | `projectId`, `reporterId`, `assigneeId` | `(projectId, createdAt)`, `(projectId, status)`, `(projectId, priority)`, `(projectId, assigneeId)` |
 | `Comment` | `id` (cuid) | — | `issueId`, `authorId` | `(issueId, createdAt)` |
+| `NotificationOutbox` | `id` (cuid) | — | `recipientUserId`, `projectId`, `issueId` (nullable), `actorId` (nullable) | `(status, createdAt)`, `(recipientUserId, createdAt)` |
 
 **Why a composite primary key on `ProjectMember`** rather than a surrogate `id` plus
 `@@unique([projectId, userId])`: the pair *is* the identity of a membership. It makes duplicate
@@ -153,6 +213,10 @@ membership impossible at the database level and gives Prisma the
 **Index rationale:** every issue query is project-scoped and then filtered or sorted by exactly
 one of `createdAt`, `status`, `priority`, `assigneeId` — so each compound index leads with
 `projectId`. `Comment(issueId, createdAt)` serves the single comment query directly.
+`NotificationOutbox(status, createdAt)` serves the delivery processor's only query — oldest `PENDING`
+first — and `(recipientUserId, createdAt)` keeps "what was this user sent" answerable without a scan.
+The outbox has **no unique constraint**: two independent events may legitimately produce identical
+column values, and de-duplication is deliberately not a database concern (see §1.8).
 
 ## 1.4 Nullability
 
@@ -161,6 +225,10 @@ one of `createdAt`, `status`, `priority`, `assigneeId` — so each compound inde
 | `Project.description` | yes | No description supplied |
 | `Issue.description` | yes | Title-only issue |
 | `Issue.assigneeId` | yes | **Unassigned** — a first-class state, filterable via `assignee=unassigned` |
+| `NotificationOutbox.issueId` | yes | A project-level event with no issue (`PROJECT_MEMBER_ADDED`) |
+| `NotificationOutbox.actorId` | yes | No human caused the event, or the acting user has since been deleted (`SetNull`) |
+| `NotificationOutbox.lastError` | yes | No delivery attempt has failed yet |
+| `NotificationOutbox.sentAt` | yes | Not delivered — the row is `PENDING`, `FAILED` or `CANCELLED` |
 | everything else | no | — |
 
 ## 1.5 Timestamps
@@ -174,11 +242,13 @@ role changes preserve the original join timestamp.
 
 | Deleting | Effect |
 |----------|--------|
-| `Issue` | Its `Comment`s cascade away — the only delete the API exposes |
-| `Project` | Would cascade members and issues (and transitively comments). **No endpoint exposes this**; the behaviour is declared for correctness only |
+| `Issue` | Its `Comment`s cascade away — the only delete the API exposes. Its `NotificationOutbox` rows cascade too, so a deleted issue can never be mailed about |
+| `Project` | Would cascade members, issues (and transitively comments) and its `NotificationOutbox` rows. **No endpoint exposes this**; the behaviour is declared for correctness only |
 | `User` | `Restrict` against reported issues and authored comments, so a user with history cannot be deleted; memberships would cascade and assignments would `SetNull`. **No endpoint exposes this** |
+| `User` (as notification recipient / actor) | Rows where they are the **recipient** `Cascade` — an undeliverable notification has no reason to survive its addressee. Rows where they are the **actor** `SetNull`, so an unrelated recipient's notification is not destroyed by the actor's deletion; the email then renders without an actor name |
 
-There are no soft deletes and no `deletedAt` columns — out of scope.
+There are no soft deletes and no `deletedAt` columns — out of scope. Notification rows are never
+soft-deleted either: a suppressed one is marked `CANCELLED` (§1.8) and kept as a record.
 
 ## 1.7 Permission matrix
 
@@ -207,6 +277,65 @@ There are no soft deletes and no `deletedAt` columns — out of scope.
 
 1. Not a member → `404` (never `403`), so private projects stay invisible.
 2. Member but insufficient role or not the reporter → `403` with a message naming the requirement.
+
+## 1.8 Notification outbox contract
+
+Shipped by the committed migration `20260811125041_add_notification_outbox`. This section is the
+contract of record for the table; the architecture and delivery guarantees are in
+[02 §17](./02-technical-requirements.md#17-email-notifications).
+
+**No HTTP surface is added.** There is no notification endpoint, no notification field on any existing
+response, and no change to any request body — the §2.1 endpoint summary below is **unchanged**. The
+outbox is written by the same services that already handle the domain change, and read only by the
+delivery processor.
+
+### Row lifecycle
+
+| Status | Meaning |
+|--------|---------|
+| `PENDING` | Enqueued and not yet delivered. The processor's work queue |
+| `SENT` | The provider accepted the message. `sentAt` is set |
+| `FAILED` | Delivery was attempted `NOTIFICATIONS_MAX_ATTEMPTS` times and never succeeded, or the payload could not be parsed. `lastError` carries the reason. Not retried again |
+| `CANCELLED` | **Suppressed because the recipient lost access** — they are no longer a member of the project, or no longer exist. Not a delivery failure; the message is never sent |
+
+`attempts` is incremented as the claim, by a conditional update on `(id, status, attempts)` before the
+provider is called, so two processors can never both send the same row. The claim leaves the row
+`PENDING`, so there is no in-flight state a crashed process could strand. `lastError` holds
+operator-facing text only — single-lined, credential-redacted and length-capped, never a stack trace.
+
+### `payload`
+
+`payload` is a `Json` column, so it is a trust boundary in exactly the sense
+[02 §7](./02-technical-requirements.md) means — the value may have been written by an older
+deployment. It is therefore Zod-parsed **on the way out**, per `type`, before rendering; a row whose
+payload does not match its type is a permanent failure rather than something to guess at.
+
+| `type` | `issueId` | `payload` keys |
+|--------|-----------|----------------|
+| `PROJECT_MEMBER_ADDED` | `null` | `projectName`, `projectKey`, `role`, `actorName?` |
+| `ISSUE_ASSIGNED` | set | `projectName`, `projectKey`, `issueTitle`, `actorName?` |
+| `ISSUE_COMMENT_ADDED` | set | `projectName`, `projectKey`, `issueTitle`, `actorName?` |
+| `ISSUE_STATUS_CHANGED` | set | `projectName`, `projectKey`, `issueTitle`, `from`, `to`, `actorName?` |
+| `ISSUE_PRIORITY_CHANGED` | set | `projectName`, `projectKey`, `issueTitle`, `from`, `to`, `actorName?` |
+
+Every schema is `strict()`, so an unknown key is a parse failure rather than something that leaks into
+an email. Text fields are trimmed and capped at 200 characters — the length of the longest source
+field, an issue title (§2.4).
+
+**Deliberately absent from every payload, and from every rendered email:** issue descriptions, comment
+bodies, any user's email address other than the recipient's own delivery address, ids of anything the
+recipient cannot already see, and tokens of any kind. The email carries a summary plus a plain deep
+link; the application, not the email, is what grants access.
+
+### Write rules
+
+- A row is inserted **inside the caller's transaction**, using the same `tx` handle as the domain
+  write, so a committed change never loses its notification and a rolled-back one never gains one.
+- `recipientUserId` is filtered through `filterProjectMembers()` in
+  `backend/src/shared/permissions.ts` before the row is written, so the outbox cannot become a second
+  place where membership is decided (INVARIANTS #2).
+- The processor calls the same helper again immediately before sending, and `CANCELLED`s a row whose
+  recipient no longer qualifies.
 
 ---
 
@@ -268,6 +397,11 @@ There are no soft deletes and no `deletedAt` columns — out of scope.
 
 `/api/health` is an addition beyond the assignment: three lines of code, and it lets a reviewer
 confirm the API and database are reachable before touching the UI.
+
+**Email notifications add no endpoint to this table.** They are a side effect of the existing
+`POST /api/projects/:projectId/members`, `PATCH /api/issues/:issueId` and
+`POST /api/issues/:issueId/comments` calls, written to the outbox in the same transaction (§1.8) and
+delivered out of band. No request or response shape below changes.
 
 ## 2.2 Auth
 
@@ -637,12 +771,19 @@ Validation — `body` trimmed, 1–5000 chars. `""` and `"   "` both fail with
 
 ## 2.8 Transaction requirements
 
-Only two operations need atomicity; everywhere else a single Prisma call is already atomic.
+Two operations need atomicity for their own sake, and every notification-producing operation needs it
+because the outbox row must land with the change that caused it (§1.8). Everywhere else a single Prisma
+call is already atomic.
 
 | Operation | Why a transaction |
 |-----------|-------------------|
 | **Create project** | `Project` insert + creator's `MAINTAINER` `ProjectMember` insert must both land. A project with no maintainer would be permanently unmanageable. `prisma.$transaction(async tx => …)` |
 | **List issues** | `findMany` + `count` must see the same snapshot, or `meta.total` can disagree with the page under concurrent writes. `prisma.$transaction([findMany, count])` |
+| **Add a member** · **create an issue** · **update an issue** · **add a comment** | Each may produce `NotificationOutbox` rows, and those rows are inserted with the same `tx` as the domain write. A committed change must never lose its notification, and a rolled-back one must never leave one behind. The recipient membership filter runs inside the same transaction |
+
+Project creation itself sends nothing: the creator is the actor, and §6.1 of doc 01 never notifies the
+actor about their own action. Issue creation is a transaction only because a maintainer may create an
+issue already assigned to someone else, which is an `ISSUE_ASSIGNED` event.
 
 Uniqueness (email, project key, membership) is enforced by database constraints and handled via
 Prisma's `P2002` rather than a read-then-write check, which would be racy. Test-database cleanup

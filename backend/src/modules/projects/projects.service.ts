@@ -3,6 +3,7 @@ import { conflict, forbidden, notFound } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { requireMaintainer, requireMembership } from '../../shared/permissions';
 import { publicUserSelect } from '../../shared/selectors';
+import { enqueueMemberAdded } from '../notifications/notifications.service';
 import type { AddMemberBody, CreateProjectBody } from './projects.schema';
 
 export interface ProjectSummary {
@@ -154,11 +155,27 @@ export async function addMember(projectId: string, callerId: string, input: AddM
   }
 
   try {
-    const membership = await prisma.projectMember.create({
-      data: { projectId, userId: user.id, role: input.role },
+    // The membership and the notification intent land together: an email announcing a
+    // membership that was rolled back would be a lie (docs/02 §17).
+    const membership = await prisma.$transaction(async (tx) => {
+      const created = await tx.projectMember.create({
+        data: { projectId, userId: user.id, role: input.role },
+      });
+      // A maintainer adding themselves back is not news to them.
+      if (user.id !== callerId) {
+        await enqueueMemberAdded(tx, {
+          projectId,
+          recipientUserId: user.id,
+          actorId: callerId,
+          role: created.role,
+        });
+      }
+      return created;
     });
     return toMember({ role: membership.role, createdAt: membership.createdAt, user });
   } catch (error) {
+    // `$transaction` rethrows what the callback threw, so the unique-violation on
+    // (projectId, userId) still arrives here as a PrismaClientKnownRequestError.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       throw conflict('That user is already a member of this project', 'ALREADY_MEMBER');
     }

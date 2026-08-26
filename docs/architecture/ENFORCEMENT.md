@@ -46,9 +46,26 @@ warns/guides only.
 | Code review / security review performed | ✅ | ✅ | ❌ | ✅ blocks `feature`+ until evidence recorded | — | ❌ | **Preventive** (evidence receipt) |
 | Coverage ≥70% lines | ✅ | ✅ | ❌ | ✅ at `--profile release` | ✅ `coverage.thresholds.lines: 70` fails `test:coverage` itself | ✅* | **Detective** |
 | Scope discipline (no invented scope) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | **Advisory** (docs + review) |
+| **#19** Notification recipients are current members (enqueue **and** send) | ✅ | ⚠️ docs only † | ❌ | via tests at `feature`+ | ⚠️ split ‡ | ✅* | **Detective** (tests) |
+| **#20** No token/credential in an email link | ✅ | ⚠️ docs only † | ❌ | unit tests at `task` | ✅ `[U]` asserts no token, credential or query string, and that the link derives from `APP_BASE_URL` | ✅* | **Detective** + construction |
+| **#21** Email content whitelist, HTML-escaped, subject single-lined | ✅ | ⚠️ docs only † | ❌ | typecheck + unit tests at `task` | ✅ `[U]` hostile-input cases for title / project name / recipient name / subject / text body | ✅* | **Detective** + typecheck |
+| **#22** Outbox row in the same transaction as its domain change | ✅ | ⚠️ docs only † | ❌ | typecheck only | ⚠️ integration `[I]` | ✅* | **Advisory + Detective** — the `enqueue*` signatures require a `Db` handle, which does **not** prove the caller passed a transaction client rather than the singleton |
+| **#23** The notification path is never an authorization mechanism | ✅ | ⚠️ docs only † | ❌ | ❌ | ⚠️ indirect (via #19/#20) | ❌ | **Advisory** (docs + review) |
+| No real email sent locally or in tests | ✅ | ✅ (docs 02 §17.5) | ❌ | unit tests at `task` | ✅ `[U]` both providers resolve without a network call, and the provider module imports nothing but local modules | ✅* | **Preventive by construction + Detective** — the only two shipped providers have no transport at all |
 
 `*` CI enforces these only if branch protection makes the workflow a **required** merge check. That
 is configured on the Git host and **cannot be verified from this repository** — do not assume it.
+
+`†` The notification invariants are recorded in `docs/architecture/INVARIANTS.md` #19–#23 and in
+docs 01 §6.1 / 02 §17 / 05 §1.8, but **no `.claude/rules/*.md` file mentions them yet**, so a fresh
+agent gets them from the docs rather than from an always-loaded rule. Until `backend-authorization`
+and `backend-persistence` are extended, treat the agent-instruction column here as docs-only.
+
+`‡` Recipient *selection* logic (reporter + assignee minus actor, dedupe, stable order) is covered by
+Docker-free unit tests that run at `--profile task`. The membership filter at enqueue time and the
+pre-send re-check that produces `CANCELLED` are database behaviour and can only be proven by
+integration tests at `--profile feature` — the required lines are the **Notifications** block of
+docs/06 §2.
 
 ## What this means for an agent
 
@@ -69,7 +86,12 @@ is configured on the Git host and **cannot be verified from this repository** �
   A receipt is an attestation that a review happened, **not** proof it was any good — and fabricating
   one is a serious violation.
 - **Scope and architecture invariants are advisory** — enforced by the docs plus your own review, not
-  by a hook. Respect docs/01 §6 and docs/06 §4 deliberately.
+  by a hook. Respect docs/01 §6, the one approved expansion in §6.1, and docs/06 §4 deliberately.
+- **Email notifications are contained by construction, not by a gate.** The two shipped providers
+  (`console`, `noop`) have no transport, so a local run or a test genuinely cannot send mail — that is
+  stronger than any hook. Everything *else* about notifications (who is a recipient, what the payload
+  may carry, whether the row shares its transaction) is detective at best: adding a real provider, or
+  widening a payload, removes the structural guarantee and puts the whole burden on tests and review.
 - **Runtime caveat:** hook *files* are present and the scripts execute, but whether Claude Code and
   Codex actually load and trust them must be confirmed in a live session (`/hooks`, `/status`). Do
   not report the hooks as verified until you have seen them fire.

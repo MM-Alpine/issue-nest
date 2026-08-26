@@ -1,6 +1,6 @@
 import { Role } from '@prisma/client';
 import { forbidden, notFound } from '../lib/errors';
-import { prisma } from '../lib/prisma';
+import { prisma, type Db } from '../lib/prisma';
 
 /**
  * ALL membership/role logic lives here and nowhere else (INVARIANTS #2).
@@ -43,6 +43,32 @@ export async function requireMaintainer(
     throw forbidden(`Only project maintainers can ${action}`);
   }
   return membership;
+}
+
+/**
+ * The subset of `userIds` that are CURRENT members of the project, in a stable order.
+ *
+ * This is the only eligibility rule for a notification recipient, and it lives here for the
+ * same reason every other membership rule does (INVARIANTS #2): an email must never be the
+ * thing that decides who may learn about a project. Callers pass `tx` so the check runs in
+ * the same transaction as the domain change, and the delivery processor calls it again just
+ * before sending, so a member removed between enqueue and send is dropped rather than mailed.
+ */
+export async function filterProjectMembers(
+  db: Db,
+  projectId: string,
+  userIds: readonly string[],
+): Promise<string[]> {
+  const unique = [...new Set(userIds)].filter((id) => id.length > 0);
+  if (unique.length === 0) return [];
+
+  const rows = await db.projectMember.findMany({
+    where: { projectId, userId: { in: unique } },
+    select: { userId: true },
+  });
+  const members = new Set(rows.map((row) => row.userId));
+  // Preserve caller order so notification order is deterministic and testable.
+  return unique.filter((id) => members.has(id));
 }
 
 /** Fields a reporting MEMBER may change on their own issue (docs/01 A5). */

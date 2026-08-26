@@ -61,7 +61,29 @@ cause security holes, data-integrity failures, or a failed acceptance check.
     Prisma Client is a single shared singleton. Files ≲ 300 lines. (docs 02 §2/§3, 01 §11)
 
 ## Scope (◆ — do not violate)
-18. **Build only the MVP in-scope list** (docs 01 §6). The out-of-scope list is *forbidden invented
-    scope*. Under time pressure follow the cut order (docs 06 §4) and **never cut below the line**:
-    permission enforcement + tests, migrations + verification, search/filter/sort/pagination, the
-    four UI states, the README.
+18. **Build only the MVP in-scope list** (docs 01 §6) **plus the one approved expansion in docs 01
+    §6.1** (email notifications, approved 2026-08-11). Everything else on the out-of-scope list is
+    still *forbidden invented scope* — including in-app notifications, @mentions, notification
+    preferences and any queue system. Under time pressure follow the cut order (docs 06 §4) and
+    **never cut below the line**: permission enforcement + tests, migrations + verification,
+    search/filter/sort/pagination, the four UI states, the README.
+
+## Notifications (email — docs 01 §6.1, 02 §17, 05 §1.8)
+19. **A notification recipient must be a CURRENT project member, checked twice** — once when the
+    outbox row is written (inside the domain transaction) and again immediately before sending.
+    Eligibility is decided only by `filterProjectMembers` in `backend/src/shared/permissions.ts`, so
+    membership logic still lives in exactly one module (#2). A recipient who lost access is
+    `CANCELLED`, never mailed. (docs 02 §17.3)
+20. **An email link carries no authorisation of any kind** — no JWT, no session id, no signed token,
+    no provider credential, no query string. It is built only from `APP_BASE_URL` plus an existing SPA
+    path. Access comes from logging in and from the server re-deriving membership per request. (docs 02 §17.4)
+21. **Email content is limited to the whitelist**: project name/key, issue title, a short action
+    summary, the actor's display name, and the deep link. **Never** an issue description, a comment
+    body, another user's email address, or an id the recipient could not already see. Every dynamic
+    value is HTML-escaped in the `html` part and single-lined (CR/LF stripped) in the subject. (docs 05 §1.8)
+22. **The outbox row is written in the same transaction as the domain change that caused it** — same
+    `tx` handle, so a committed change never loses its notification and a rolled-back one never
+    leaves one behind. Delivery is always out of band; never send email inline in a request. (docs 05 §2.8)
+23. **The notification path must never become an authorization mechanism.** Receiving an email grants
+    nothing, and no code may treat an outbox row, a link, or a recipient list as evidence of access.
+    Authorization is #1: server-side, per resource, re-derived from the database on every request.

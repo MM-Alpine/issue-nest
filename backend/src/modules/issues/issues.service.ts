@@ -1,6 +1,6 @@
-import { IssueStatus, Prisma, Role } from '@prisma/client';
+import { IssueStatus, Prisma, Role, type IssuePriority } from '@prisma/client';
 import { forbidden, notFound, unprocessable } from '../../lib/errors';
-import { prisma } from '../../lib/prisma';
+import { prisma, type Db } from '../../lib/prisma';
 import { buildMeta, toSkipTake } from '../../shared/pagination';
 import {
   assertCanUpdateIssue,
@@ -9,6 +9,11 @@ import {
   requireMembership,
 } from '../../shared/permissions';
 import { publicUserSelect } from '../../shared/selectors';
+import {
+  enqueueIssueAssigned,
+  enqueueIssuePriorityChanged,
+  enqueueIssueStatusChanged,
+} from '../notifications/notifications.service';
 import { buildIssueOrderBy, buildIssueWhere } from './issues.query';
 import type { CreateIssueBody, IssueListQuery, UpdateIssueBody } from './issues.schema';
 
@@ -69,17 +74,31 @@ export async function createIssue(projectId: string, userId: string, input: Crea
     await assertAssigneeIsMember(projectId, input.assigneeId);
   }
 
-  const { _count, ...issue } = await prisma.issue.create({
-    data: {
-      projectId,
-      reporterId: userId,
-      title: input.title,
-      description: input.description ?? null,
-      priority: input.priority,
-      status: IssueStatus.OPEN,
-      assigneeId: input.assigneeId ?? null,
-    },
-    include: rowInclude,
+  // The issue and any notification intent it causes commit together (docs/02 §17).
+  const { _count, ...issue } = await prisma.$transaction(async (tx) => {
+    const created = await tx.issue.create({
+      data: {
+        projectId,
+        reporterId: userId,
+        title: input.title,
+        description: input.description ?? null,
+        priority: input.priority,
+        status: IssueStatus.OPEN,
+        assigneeId: input.assigneeId ?? null,
+      },
+      include: rowInclude,
+    });
+
+    // Assigning yourself is not news; an unassigned issue notifies nobody.
+    if (input.assigneeId && input.assigneeId !== userId) {
+      await enqueueIssueAssigned(tx, {
+        issueId: created.id,
+        projectId,
+        assigneeId: input.assigneeId,
+        actorId: userId,
+      });
+    }
+    return created;
   });
 
   return { ...issue, commentCount: _count.comments };
@@ -96,10 +115,43 @@ export async function getIssue(issueId: string, userId: string) {
   return { issue, viewerRole: membership.role };
 }
 
+/** The pre-update fields a notification decision depends on. */
+type IssueBefore = { status: IssueStatus; priority: IssuePriority; assigneeId: string | null };
+
+/**
+ * Only real transitions are announced: re-sending the value an issue already has, or
+ * re-assigning it to whoever already owns it, is noise. Runs inside the update's transaction
+ * and AFTER the update, so the recipient set is derived from the post-update assignee.
+ */
+async function enqueueIssueUpdateNotifications(
+  tx: Db,
+  before: IssueBefore,
+  patch: UpdateIssueBody,
+  args: { issueId: string; projectId: string; actorId: string },
+): Promise<void> {
+  if ('assigneeId' in patch && patch.assigneeId && patch.assigneeId !== before.assigneeId) {
+    await enqueueIssueAssigned(tx, { ...args, assigneeId: patch.assigneeId });
+  }
+  if (patch.status !== undefined && patch.status !== before.status) {
+    await enqueueIssueStatusChanged(tx, { ...args, from: before.status, to: patch.status });
+  }
+  if (patch.priority !== undefined && patch.priority !== before.priority) {
+    await enqueueIssuePriorityChanged(tx, { ...args, from: before.priority, to: patch.priority });
+  }
+}
+
 export async function updateIssue(issueId: string, userId: string, patch: UpdateIssueBody) {
   const existing = await prisma.issue.findUnique({
     where: { id: issueId },
-    select: { id: true, projectId: true, reporterId: true },
+    // status/priority/assigneeId are read for the notification diff, not for authorization.
+    select: {
+      id: true,
+      projectId: true,
+      reporterId: true,
+      status: true,
+      priority: true,
+      assigneeId: true,
+    },
   });
   if (!existing) throw notFound('Issue not found');
 
@@ -110,16 +162,25 @@ export async function updateIssue(issueId: string, userId: string, patch: Update
     await assertAssigneeIsMember(existing.projectId, patch.assigneeId);
   }
 
-  const issue = await prisma.issue.update({
-    where: { id: issueId },
-    data: {
-      ...(patch.title !== undefined ? { title: patch.title } : {}),
-      ...('description' in patch ? { description: patch.description ?? null } : {}),
-      ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
-      ...(patch.status !== undefined ? { status: patch.status } : {}),
-      ...('assigneeId' in patch ? { assigneeId: patch.assigneeId ?? null } : {}),
-    },
-    include: detailInclude,
+  const issue = await prisma.$transaction(async (tx) => {
+    const updated = await tx.issue.update({
+      where: { id: issueId },
+      data: {
+        ...(patch.title !== undefined ? { title: patch.title } : {}),
+        ...('description' in patch ? { description: patch.description ?? null } : {}),
+        ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
+        ...(patch.status !== undefined ? { status: patch.status } : {}),
+        ...('assigneeId' in patch ? { assigneeId: patch.assigneeId ?? null } : {}),
+      },
+      include: detailInclude,
+    });
+
+    await enqueueIssueUpdateNotifications(tx, existing, patch, {
+      issueId,
+      projectId: existing.projectId,
+      actorId: userId,
+    });
+    return updated;
   });
 
   return issue;

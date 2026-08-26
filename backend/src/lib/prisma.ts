@@ -1,5 +1,12 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, type Prisma } from '@prisma/client';
 import { isProduction, isTest } from '../config/env';
+
+/**
+ * Either the shared client or an interactive-transaction client. Services that must write
+ * a domain row and its notification outbox row atomically take this, so the same function
+ * works inside and outside `$transaction`.
+ */
+export type Db = Prisma.TransactionClient;
 
 /**
  * One shared Prisma Client for the whole process (docs/02 §2).

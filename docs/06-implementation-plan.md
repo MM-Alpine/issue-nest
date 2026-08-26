@@ -293,8 +293,32 @@ unauthenticated `401` `[I]` · forbidden `403` `[I]` · not found `404` `[I]` ·
 `{ error: { code, message } }` `[I]` · a forced internal error returns `500` with no stack and no
 Prisma text `[I]`.
 
-**Migrations** — `migrate deploy` on an empty database creates all five tables `[I]` · the three
-enum types exist with the documented value order `[I]`.
+**Notifications** (approved scope expansion — [01 §6.1](./01-project-requirements.md)) — adding a member
+writes exactly one `PROJECT_MEMBER_ADDED` row, for the added user `[I]` · assigning an issue writes one
+`ISSUE_ASSIGNED` row for the new assignee `[I]` · creating an issue already assigned to another member
+writes one `ISSUE_ASSIGNED` row, and creating it unassigned or self-assigned writes none `[I]` · a comment writes rows for the reporter and the current
+assignee `[I]` · a status change and a priority change each write rows of the matching type `[I]` · no
+row is written for the actor's own action (self-assign, own comment, own status change) `[I]` · no row is
+written when the value did not change, including assigning an issue to the user who is already the
+assignee `[I]` · no row is written for a candidate who is not a project member `[I]` · the outbox row is
+absent when the domain transaction rolls back `[I]` · the payload contains no issue description, no
+comment body and no third-party email address `[I]` · reporter/assignee/actor recipient selection across
+every combination, including reporter-is-assignee dedupe and stable order `[U]` · the deep link is
+derived from `APP_BASE_URL` and carries no token, credential or query string `[U]` · HTML-significant
+characters in a title, project name and recipient name are escaped in the `html` part instead of
+emitting live markup `[U]` · CR/LF and other control characters cannot break the subject onto a second
+line or forge a line in the text body `[U]` · the comment body is never quoted in a rendered email
+`[U]` · both local providers resolve without performing any network call, and the provider module
+imports nothing but local project modules `[U]` · processing a pending row marks it `SENT` with `sentAt`
+`[I]` · a failing provider increments `attempts`, leaves the row `PENDING`, and parks it `FAILED` with a
+`lastError` at `NOTIFICATIONS_MAX_ATTEMPTS` `[I]` · a recipient who lost project membership between
+enqueue and send is `CANCELLED`, not sent `[I]` · a row whose payload does not match its type is
+`FAILED` rather than sent `[I]` · no test sends a real email — delivery tests inject a recording
+provider through the processor's `provider` option `[I]`.
+
+**Migrations** — `migrate deploy` on an empty database creates all six tables, including
+`NotificationOutbox` `[I]` · the five enum types exist with the documented value order, including
+`NotificationType` and `NotificationStatus` `[I]`.
 
 ---
 

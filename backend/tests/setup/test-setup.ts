@@ -14,6 +14,6 @@ if (!url.includes('issuehub_test')) {
  */
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "Comment", "Issue", "ProjectMember", "Project", "User" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "NotificationOutbox", "Comment", "Issue", "ProjectMember", "Project", "User" RESTART IDENTITY CASCADE',
   );
 });

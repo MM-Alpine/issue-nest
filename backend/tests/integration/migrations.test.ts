@@ -20,14 +20,21 @@ async function enumValues(typeName: string): Promise<string[]> {
 }
 
 describe('committed migrations build the expected schema', () => {
-  it('creates all five tables', async () => {
+  it('creates all six tables', async () => {
     const rows = await prisma.$queryRaw<{ table_name: string }[]>`
       SELECT table_name FROM information_schema.tables
        WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
        ORDER BY table_name`;
 
     expect(rows.map((r) => r.table_name)).toEqual(
-      expect.arrayContaining(['Comment', 'Issue', 'Project', 'ProjectMember', 'User']),
+      expect.arrayContaining([
+        'Comment',
+        'Issue',
+        'NotificationOutbox',
+        'Project',
+        'ProjectMember',
+        'User',
+      ]),
     );
   });
 
@@ -46,6 +53,37 @@ describe('committed migrations build the expected schema', () => {
 
   it('creates IssuePriority in ascending severity order', async () => {
     expect(await enumValues('IssuePriority')).toEqual(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
+  });
+
+  it('creates NotificationType with the documented event order', async () => {
+    expect(await enumValues('NotificationType')).toEqual([
+      'PROJECT_MEMBER_ADDED',
+      'ISSUE_ASSIGNED',
+      'ISSUE_COMMENT_ADDED',
+      'ISSUE_STATUS_CHANGED',
+      'ISSUE_PRIORITY_CHANGED',
+    ]);
+  });
+
+  it('creates NotificationStatus in outbox lifecycle order', async () => {
+    expect(await enumValues('NotificationStatus')).toEqual([
+      'PENDING',
+      'SENT',
+      'FAILED',
+      'CANCELLED',
+    ]);
+  });
+
+  it('creates the outbox index the delivery processor queries on', async () => {
+    const rows = await prisma.$queryRaw<{ indexname: string }[]>`
+      SELECT indexname FROM pg_indexes WHERE tablename = 'NotificationOutbox'`;
+
+    expect(rows.map((r) => r.indexname)).toEqual(
+      expect.arrayContaining([
+        'NotificationOutbox_status_createdAt_idx',
+        'NotificationOutbox_recipientUserId_createdAt_idx',
+      ]),
+    );
   });
 
   it('gives ProjectMember a composite primary key on (projectId, userId)', async () => {

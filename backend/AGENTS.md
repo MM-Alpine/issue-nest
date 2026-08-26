@@ -7,7 +7,7 @@ These instructions supplement the repository-root `AGENTS.md` and apply only whi
 
 ### backend-authorization
 
-**Invariant:** Server-side permission rules: 404 for non-members, 403 for insufficient role, maintainer-only status/assignee, assignee must be a project member.
+**Invariant:** Server-side per-resource permissions only in shared/permissions.ts: 404 for non-members, 403 for role.
 
 Authorization is enforced on the server for every request, re-derived from the database. The UI hiding a control is usability only, never a security control.
 
@@ -28,7 +28,7 @@ Sources:
 
 ### backend-api-contract
 
-**Invariant:** docs/05 is the contract of record: named success envelopes, the fixed error envelope and status codes, and Zod validation at every boundary.
+**Invariant:** docs/05 is the contract of record: named envelopes, the fixed error/status table, Zod at every boundary.
 
 Read the relevant section of `docs/05-backend-schema-api.md` in full before writing or changing an endpoint. It is the contract of record; a change that contradicts it is a contract change, not an implementation detail.
 
@@ -47,7 +47,7 @@ Sources:
 
 ### backend-persistence
 
-**Invariant:** Committed Prisma migrations only, never db push, enum declaration order is load-bearing, multi-write operations run in a transaction.
+**Invariant:** Committed migrations only, never db push, enum order load-bearing, multi-writes (incl. outbox) in one tx.
 
 The database schema exists only through committed migrations.
 
@@ -55,18 +55,19 @@ The database schema exists only through committed migrations.
 - Never edit a migration that has already been applied. Every schema change gets its own migration with a meaningful name, and no cosmetic-only migrations.
 - Running any migration is a high-impact action: get explicit approval first, and never target a database other than `issuehub_dev` or `issuehub_test`.
 - After changing `schema.prisma`, run `npm run prisma:generate` and read the generated SQL before committing it.
-- **Enum declaration order is load-bearing.** PostgreSQL sorts enums by declaration order: `Role { MAINTAINER, MEMBER }`, `IssueStatus { OPEN, IN_PROGRESS, RESOLVED, CLOSED }`, `IssuePriority { LOW, MEDIUM, HIGH, CRITICAL }`. This is what makes `sort=priority&order=desc` return CRITICAL first. Reordering after the first migration needs hand-written SQL.
+- **Enum declaration order is load-bearing.** PostgreSQL sorts enums by declaration order: `Role { MAINTAINER, MEMBER }`, `IssueStatus { OPEN, IN_PROGRESS, RESOLVED, CLOSED }`, `IssuePriority { LOW, MEDIUM, HIGH, CRITICAL }`, `NotificationType { PROJECT_MEMBER_ADDED, ISSUE_ASSIGNED, ISSUE_COMMENT_ADDED, ISSUE_STATUS_CHANGED, ISSUE_PRIORITY_CHANGED }`, `NotificationStatus { PENDING, SENT, FAILED, CANCELLED }`. This is what makes `sort=priority&order=desc` return CRITICAL first. Reordering after the first migration needs hand-written SQL.
 - `ProjectMember` keeps its composite primary key `(projectId, userId)` — that pair is the identity of a membership and makes duplicate membership impossible at the database level. Keep the referential actions in docs/05 §1.6 (`Cascade` / `Restrict` / `SetNull`) and the compound indexes that lead with `projectId`.
-- Multi-write operations run in one Prisma transaction: creating a project must insert the project and the creator's MAINTAINER membership atomically, and the issue list must run `findMany` and `count` in one `$transaction` so `meta.total` agrees with the page.
+- Multi-write operations run in one Prisma transaction: creating a project must insert the project and the creator's MAINTAINER membership atomically, the issue list must run `findMany` and `count` in one `$transaction` so `meta.total` agrees with the page, and `addMember`, `createIssue`, `updateIssue` and `createComment` must write their `NotificationOutbox` rows on the same `tx` handle as the domain change (INVARIANTS #22).
+- `NotificationOutbox` (docs/05 §1.8) is the sixth model; keep `@@index([status, createdAt])`, the processor's only query, and its `Cascade`/`SetNull` referential actions.
 - Rely on database constraints plus Prisma error codes for uniqueness rather than a racy read-then-write check.
 - Prisma Client is a single shared singleton in `backend/src/lib/prisma.ts`. Do not construct another client.
 
 Sources:
-- `docs/02 §14, docs/05 §1.1/§1.6/§2.8, docs/architecture/INVARIANTS.md #11-#14`
+- `docs/02 §14, docs/05 §1.1/§1.6/§1.8/§2.8, docs/architecture/INVARIANTS.md #11-#14/#22`
 
 ### backend-testing
 
-**Invariant:** Test database isolation, schema from committed migrations, no Prisma mocking, and the docs/06 §2 mandatory checklist.
+**Invariant:** Test database isolation, schema from committed migrations, Prisma never mocked, docs/06 §2 checklist.
 
 Write the test first, watch it fail, then implement — that is the rhythm docs/06 assumes for every backend module.
 
@@ -82,4 +83,21 @@ Write the test first, watch it fail, then implement — that is the rhythm docs/
 
 Sources:
 - `docs/02 §11/§12, docs/06 §2, docs/architecture/INVARIANTS.md #15-#16`
+
+### backend-notifications
+
+**Invariant:** Recipients are re-checked project members, links carry no authorisation, content is whitelisted, and the outbox row is written in the domain transaction.
+
+Email notifications are approved scope (docs/01 §6.1, 2026-08-11) delivered by a transactional outbox. `notifications/` has no router and no controller; the expansion added no endpoint, no UI and no dependency.
+
+- **A recipient must be a current project member, checked twice** — at enqueue inside the domain transaction and again immediately before sending. Only `filterProjectMembers` in `shared/permissions.ts` decides eligibility; a recipient who lost access is `CANCELLED`, never mailed.
+- **An email link carries no authorisation of any kind** — no JWT, session, signed token, credential or query string. Build it only from `APP_BASE_URL` plus an existing SPA path.
+- **Email content is whitelisted** — project name/key, issue title, a short action summary, the actor's display name, the from/to values and the deep link. Never a description, a comment body, another user's email address, or an id the recipient could not already see. HTML-escape every dynamic value.
+- **The outbox row is written on the same `tx` handle as the domain change that caused it.** Never send mail inline in a request; delivery is always out of band.
+- **The notification path is never an authorization mechanism** — receiving an email grants nothing, and no outbox row, link or recipient list is evidence of access.
+
+Recipient sets, the actor/no-op exclusions, the `console`/`noop` providers, env defaults and delivery guarantees are in docs/02 §17.
+
+Sources:
+- `docs/architecture/INVARIANTS.md #19-#23, docs/02 §17, docs/01 §6.1, docs/05 §1.8`
 <!-- ac-start-project:v5-managed:end -->

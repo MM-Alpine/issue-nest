@@ -35,6 +35,25 @@ enum IssuePriority {
   CRITICAL
 }
 
+// Email notification events (approved scope expansion — docs/01 §6.1, docs/05 §1.8).
+enum NotificationType {
+  PROJECT_MEMBER_ADDED
+  ISSUE_ASSIGNED
+  ISSUE_COMMENT_ADDED
+  ISSUE_STATUS_CHANGED
+  ISSUE_PRIORITY_CHANGED
+}
+
+// Outbox lifecycle. Declared in lifecycle order so `orderBy: { status: 'asc' }` lists
+// work still to do first. CANCELLED is not a delivery failure: it means the recipient
+// lost access to the project before the email was sent, so it must never be sent.
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -47,6 +66,9 @@ model User {
   reportedIssues Issue[]         @relation("IssueReporter")
   assignedIssues Issue[]         @relation("IssueAssignee")
   comments       Comment[]
+
+  notifications  NotificationOutbox[] @relation("NotificationRecipient")
+  actedOn        NotificationOutbox[] @relation("NotificationActor")
 }
 
 model Project {
@@ -59,6 +81,8 @@ model Project {
 
   members ProjectMember[]
   issues  Issue[]
+
+  notifications NotificationOutbox[]
 }
 
 model ProjectMember {
@@ -90,7 +114,8 @@ model Issue {
   reporter User    @relation("IssueReporter", fields: [reporterId], references: [id], onDelete: Restrict)
   assignee User?   @relation("IssueAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 
-  comments Comment[]
+  comments      Comment[]
+  notifications NotificationOutbox[]
 
   @@index([projectId, createdAt])
   @@index([projectId, status])
@@ -110,4 +135,37 @@ model Comment {
   author User  @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([issueId, createdAt])
+}
+
+/// Transactional outbox for email notifications (docs/05 §1.8).
+///
+/// The row is written in the SAME transaction as the domain change that caused it, so a
+/// committed business operation can never lose its notification intent. Delivery happens
+/// later, out of band, so a slow or broken email provider cannot fail a user's request.
+///
+/// `payload` holds only the small, already-authorised values the email renders
+/// (project name/key, issue title, actor display name, from/to values) — never a comment
+/// body, an issue description, or anything else confidential.
+model NotificationOutbox {
+  id              String             @id @default(cuid())
+  type            NotificationType
+  status          NotificationStatus @default(PENDING)
+  recipientUserId String
+  projectId       String
+  issueId         String?
+  actorId         String?
+  payload         Json
+  attempts        Int                @default(0)
+  lastError       String?
+  createdAt       DateTime           @default(now())
+  sentAt          DateTime?
+
+  recipient User    @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  actor     User?   @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issue     Issue?  @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  // The processor's only query: oldest PENDING first.
+  @@index([status, createdAt])
+  @@index([recipientUserId, createdAt])
 }

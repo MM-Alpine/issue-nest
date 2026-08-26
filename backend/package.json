@@ -13,6 +13,7 @@
     "test": "scripts/with-env.sh vitest run",
     "test:unit": "scripts/with-env.sh vitest run --config vitest.unit.config.ts",
     "test:coverage": "scripts/with-env.sh vitest run --coverage",
+    "notifications:drain": "scripts/with-env.sh tsx src/modules/notifications/drain.ts",
     "prisma:generate": "scripts/with-env.sh prisma generate",
     "db:migrate:dev": "scripts/with-env.sh prisma migrate dev",
     "db:migrate:deploy": "scripts/with-env.sh prisma migrate deploy",

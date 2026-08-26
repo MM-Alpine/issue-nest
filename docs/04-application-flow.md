@@ -172,8 +172,11 @@ UI update            Invalidate ['project', id, 'members'] and ['project', id] �
                      toast "Ravi Menon added as Member". Errors render inline in the drawer
 ```
 
-No email is sent (per the assignment) and no invitation record exists — the person must already
-have an account.
+No **invitation** exists and no invitation record is created — the person must already have an
+account. Since the 2026-08-11 scope expansion ([01 §6.1](./01-project-requirements.md)) the added user
+*is* notified by email: the membership insert and one `PROJECT_MEMBER_ADDED` outbox row are written in
+the same transaction, and the maintainer who performed the action is never a recipient. Delivery is
+out of band — see §18.
 
 ## 8. List members
 
@@ -222,6 +225,10 @@ API response         201 { issue: { … } }
 UI update            Close modal → invalidate ['issues', projectId] → row appears → toast
                      "Issue created"
 ```
+
+The insert runs inside a transaction so that a maintainer who creates an issue **already assigned to
+someone else** commits the issue and the assignee's `ISSUE_ASSIGNED` notification together. Creating an
+issue unassigned, or assigned to yourself, notifies nobody (§18).
 
 ## 10. List issues with search, filters, sorting and pagination
 
@@ -330,6 +337,10 @@ UI update            Close modal → invalidate ['issue', id] and ['issues', pro
                      "Issue updated"
 ```
 
+The update runs in a transaction so any notification it causes commits with it. Only a real transition
+is announced, and only for `assigneeId`, `status` and `priority` — editing a title or description
+notifies nobody (§18).
+
 ## 13. Assign / reassign and change status
 
 Both are `PATCH /api/issues/:issueId` with a single field; they are separate UI affordances, not
@@ -354,6 +365,11 @@ API response         200 { issue: { … } }
 UI update            Sidebar select and the header badge both update; badge plays the 300ms
                      colour fade; toast "Status updated to In progress" / "Assigned to Asha Kumar"
 ```
+
+Each of these enqueues notifications in the same transaction as the update, and only when the value
+actually changed: a new non-null assignee is notified (never the maintainer assigning to themselves,
+and clearing an assignee notifies nobody), and a status or priority change notifies the reporter and
+the current assignee minus the actor. Nothing about the response or the UI changes — see §18.
 
 ## 14. Delete issue
 
@@ -410,6 +426,11 @@ UI update            List renders oldest-first with initials avatars and relativ
 Author payload is limited to `id`, `name`, `email` — never `passwordHash`. Comments are not
 paginated: the MVP has no requirement for it and threads are short.
 
+Adding a comment also enqueues `ISSUE_COMMENT_ADDED` notifications for the issue's reporter and its
+current assignee, minus the author, in the same transaction as the insert. **The comment body is not
+in the payload and never appears in an email** — the email says who commented on which issue and links
+to it (§18).
+
 ## 16. Permission failure (cross-cutting)
 
 ```
@@ -460,3 +481,98 @@ anonymous callers.
 **Unexpected errors:** anything that is not an `AppError` is logged server-side with its stack and
 returned as `500 { error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } }` — no
 stack, no Prisma text, no SQL. The frontend shows a generic error toast.
+
+## 18. Email notification lifecycle (cross-cutting)
+
+Notifications are a side effect of flows 7, 9, 12, 13 and 15 — they add no endpoint and no UI. Enqueuing is
+part of the originating request; delivery is a second, independent pass. Scope decision and event list:
+[01 §6.1](./01-project-requirements.md); architecture: [02 §17](./02-technical-requirements.md).
+
+**Pass 1 — enqueue (inside the originating request)**
+
+```
+User action          None of its own — a member is added, an issue is created or updated, a
+                     comment is posted
+Frontend validation  (none)
+API request          (none — no notification endpoint exists)
+Express route        (none)
+Authentication       already done by the originating request
+Authorisation        already done by the originating request, then narrowed again for recipients:
+                     filterProjectMembers(tx, projectId, candidates) drops anyone who is not a
+                     current member — the only eligibility rule, and it lives in
+                     shared/permissions.ts like every other membership rule
+Service logic        notifications.service builds one intent per recipient: the actor is excluded,
+                     an unchanged value produces nothing, and the payload carries only project
+                     name/key, issue title, actor display name and (for status/priority) from → to
+Prisma               tx.notificationOutbox.createMany({ data: [ … ] })   // same tx as the domain write
+PostgreSQL           INSERT INTO "NotificationOutbox" … status = 'PENDING'   -- inside the same COMMIT
+API response         unchanged — the caller's normal 200/201 body. A notification never appears in
+                     a response and never fails the request
+UI update            unchanged
+```
+
+**Pass 2 — deliver (out of band)**
+
+```
+Trigger              notifications.worker's interval (NOTIFICATIONS_POLL_INTERVAL_MS), or the
+                     one-shot drain entry point run by an external scheduler
+Authentication       (none — no request is involved)
+Authorisation        membership is re-checked immediately before sending; a recipient who lost
+                     access is marked CANCELLED and never mailed
+Service logic        claim each row with a conditional update on (id, status, attempts) that only
+                     bumps `attempts` — the loser of that race skips the row, so it is never sent
+                     twice → re-check membership → Zod-parse the payload for its type → render
+                     subject/text/html with HTML escaping and CR/LF stripped from the subject →
+                     send through the configured EmailProvider. One row's failure never aborts
+                     the batch
+Prisma               notificationOutbox.findMany({ where: { status: 'PENDING',
+                                                            attempts: { lt: MAX_ATTEMPTS } },
+                                                   orderBy: { createdAt: 'asc' },
+                                                   take: NOTIFICATIONS_BATCH_SIZE })
+                     notificationOutbox.updateMany({ where: { id }, data: { … } })  // per outcome
+PostgreSQL           SELECT … WHERE status = 'PENDING' ORDER BY "createdAt"   -- (status, createdAt) index
+                     UPDATE "NotificationOutbox" SET "attempts" = …            -- the claim
+                     UPDATE "NotificationOutbox" SET status = …, "sentAt" = …, "lastError" = …
+Outcome              SENT (sentAt set) · CANCELLED (recipient is no longer a member, or no longer
+                     exists) · FAILED with a sanitised lastError once `attempts` reaches
+                     NOTIFICATIONS_MAX_ATTEMPTS, or immediately if the stored payload does not
+                     match its type · otherwise it stays PENDING for the next pass
+Local behaviour      EMAIL_PROVIDER=console logs one line — recipient, subject, deep link — through
+                     the existing logger; `noop` discards. Neither opens a network connection, so
+                     no local run and no test sends real mail
+```
+
+`CANCELLED` means *suppressed because the recipient lost access*, not *delivery failed*; `FAILED` is the
+delivery-failure state. A malformed payload is also a permanent failure rather than a guess.
+
+## 19. Email deep link → login → authorisation (cross-cutting)
+
+What actually happens when a recipient clicks the link. The link is not a credential.
+
+```
+User action          Recipient clicks the link in a notification email
+The link itself      APP_BASE_URL + an existing SPA path (e.g. /issues/:issueId). No JWT, no
+                     session id, no signed token, no provider credential — it grants nothing
+Frontend validation  (none)
+API request          none from the link itself; the SPA makes its normal authenticated requests
+Express route        (none yet)
+Authentication       If the browser has no valid session, ProtectedRoute renders no data and
+                     redirects to /login, preserving the intended path in router state, so login
+                     continues to the requested resource. A stale token yields 401 from the API and
+                     the client clears it and redirects to /login (flow 16)
+Authorisation        Re-derived from the database on every request afterwards: requireMembership
+                     for the project, then role/ownership rules as usual. The email is not an input
+                     to this decision
+Service logic        the ordinary flow for the target route (flow 11 for an issue, flow 5/8 for a
+                     project)
+Prisma / PostgreSQL  the ordinary reads for that flow
+API response         200 with the resource for a current member; 404 for someone who is no longer a
+                     member — the same response a non-member gets for any project, so the
+                     resource's existence is never confirmed
+UI update            The issue or project page renders, or the standard access-denied/not-found
+                     handling from flow 16 does
+```
+
+A recipient who was removed from the project between the email being sent and the link being clicked
+therefore sees exactly the non-member behaviour, with no special case anywhere. In the normal case the
+email is not even sent: the processor's pre-send membership re-check marks the row `CANCELLED` first.

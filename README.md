@@ -49,6 +49,19 @@ it before starting the frontend.
 | `NODE_ENV` | Runtime environment |
 | `VITE_API_URL` | Backend API base URL |
 
+#### Email notifications
+
+All six have working defaults, so an existing `.env` needs no edits. None of them is a secret.
+
+| Variable | Default | Description |
+|---|---|---|
+| `APP_BASE_URL` | `http://localhost:5173` | Origin every email deep link is built from. Absolute `http(s)` URL; a trailing slash is trimmed |
+| `EMAIL_PROVIDER` | `console` | `console` logs each email to the server output, `noop` discards it. Neither opens a network connection |
+| `EMAIL_FROM` | `IssueHub <no-reply@issuehub.local>` | `From` header on rendered notifications |
+| `NOTIFICATIONS_MAX_ATTEMPTS` | `3` | Delivery attempts before a notification is parked as failed |
+| `NOTIFICATIONS_BATCH_SIZE` | `20` | Notifications processed per pass |
+| `NOTIFICATIONS_POLL_INTERVAL_MS` | `15000` | Background drain interval in ms; `0` disables it |
+
 ### 2. Start PostgreSQL
 
 ```bash
@@ -122,6 +135,7 @@ Run from `backend/`.
 | `npm run db:migrate:dev` | Create and apply a development migration |
 | `npm run db:migrate:deploy` | Apply committed migrations |
 | `npm run db:seed` | Seed local data |
+| `npm run notifications:drain` | Deliver all pending email notifications once, then exit |
 
 ### Frontend
 
@@ -155,7 +169,7 @@ backend/src/
   config/          environment validation
   lib/             Prisma, JWT, password hashing, errors, logging
   middleware/      auth, validation, error handling, not found handling
-  modules/         auth, projects, issues, comments, health
+  modules/         auth, projects, issues, comments, health, notifications
   shared/          selectors, permissions, pagination, shared schemas
   app.ts           Express app factory
   server.ts        process entry point
@@ -244,6 +258,65 @@ All errors use the same envelope:
 
 ---
 
+## Email Notifications
+
+IssueHub sends email notifications for five events. There is **no notification endpoint and no
+notification UI** — an email is a side effect of an ordinary API call, and its only interactive element
+is a link back into the app.
+
+| Event | Who is emailed |
+|---|---|
+| Member added to a project | The added user |
+| Issue assigned | The new assignee, when the assignee actually changed |
+| Comment added | The issue's reporter and current assignee |
+| Status changed | The issue's reporter and current assignee |
+| Priority changed | The issue's reporter and current assignee |
+
+The user who performed the action is never emailed about it, a change that changed nothing emails
+nobody, and only current project members are ever recipients — membership is re-checked immediately
+before sending, so someone removed from a project in the meantime is suppressed rather than mailed.
+
+**No real email is ever sent locally or in tests.** The two shipped providers are `console` (logs a
+one-line summary — recipient, subject, link) and `noop` (discards), and neither opens a network
+connection. No mail SDK is installed.
+
+### Seeing notifications locally
+
+With the default `EMAIL_PROVIDER=console`, notifications are drained by a background interval in the
+running API and each delivery prints one line to the backend's output:
+
+```text
+email[console] to=ravi.menon@fuser.dev subject="[FUS] Assigned to you: Login button misaligned" link=http://localhost:5173/issues/c...
+```
+
+To flush the queue immediately instead of waiting for the interval:
+
+```bash
+cd backend
+npm run notifications:drain
+```
+
+Set `NOTIFICATIONS_POLL_INTERVAL_MS=0` to turn the background interval off and drain only on demand.
+
+### How it works, briefly
+
+Each notification is written to a `NotificationOutbox` row **in the same database transaction as the
+change that caused it**, then delivered by a separate pass. A slow or failing mail provider therefore
+cannot slow down or fail a user's request, and a committed change cannot lose its notification. Failed
+sends are retried up to `NOTIFICATIONS_MAX_ATTEMPTS` and then parked. Duplicate delivery is possible in
+a narrow crash window; losing a notification is not.
+
+Emails carry only the project name and key, the issue title, a short action summary, who acted, and the
+link. **Never** an issue description, a comment body, or anyone else's email address. The link contains
+no token of any kind — following it takes you to the normal login screen if you are signed out, and the
+API re-checks your membership on every request afterwards.
+
+Details: `docs/01-project-requirements.md` §6.1 (scope decision), `docs/02-technical-requirements.md`
+§17 (architecture and limitations), `docs/05-backend-schema-api.md` §1.8 (table contract),
+`docs/04-application-flow.md` §18–§19 (flows).
+
+---
+
 ## Database and Migrations
 
 Prisma schema: `backend/prisma/schema.prisma`
@@ -305,6 +378,8 @@ The backend test suite includes:
 - PostgreSQL-backed test database
 - Migration verification
 - Error-envelope and authorization coverage
+- Notification recipient rules, email rendering/escaping, and outbox delivery — with a recording
+  provider injected into the processor, so no test can send real mail
 
 ---
 

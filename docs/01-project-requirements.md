@@ -90,6 +90,44 @@ admin/superuser role · organisations/teams above projects · dark mode · i18n 
 Redis, queues, WebSockets, GraphQL, microservices, Kubernetes · AI features of any kind ·
 frontend unit/E2E test suite (backend tests are what the assignment asks for).
 
+### 6.1 Approved scope expansion — email notifications (2026-08-11)
+
+The list above is kept verbatim as the historical record. On **2026-08-11 the human owner explicitly
+approved one expansion of it**: IssueHub now sends **email notifications**. That approval overrides
+exactly two entries — *email sending* and *notifications* — and nothing else. Every other line in the
+out-of-scope list remains forbidden invented scope, in particular: no password reset, no invitations
+(adding a member is still a form-only flow against an existing account), no token revocation, no
+@mentions, no in-app notification feed, no notification UI or preferences screen, no queue system
+(Redis / Kafka / RabbitMQ / SQS), no rate limiting, and **no new dependency of any kind**.
+
+**Five events, and no others:**
+
+| Event | Recipients |
+|-------|-----------|
+| Member added to a project | The added user (never the maintainer who added them) |
+| Issue assigned | The new assignee — on creation with an assignee, or on an update that actually changed the assignee to a non-null user. Never when the actor assigned the issue to themselves, and clearing an assignee notifies nobody |
+| Comment added | The issue's reporter and its current assignee, minus the comment author |
+| Issue status changed | Reporter + current assignee, minus the actor, only when the value actually changed |
+| Issue priority changed | Same policy as status (it is the same code path) |
+
+**Why reporter + assignee is the whole recipient policy.** IssueHub has no watchers and no @mentions,
+and both stay out of scope, so the reporter and the current assignee are the only users with a domain
+relationship to an issue. Mailing every project member instead would be unjustified noise, and any
+wider rule would require a subscription concept the MVP deliberately does not have.
+
+**Delivery is a transactional outbox, not a queue.** A row is written in the same transaction as the
+domain change and delivered later, out of band, so a slow or broken mail provider can never fail a
+user's request and a committed change can never lose its notification. Architecture, guarantees and
+limitations are in [02 §17](./02-technical-requirements.md#17-email-notifications); the data contract is in
+[05 §1.8](./05-backend-schema-api.md); the lifecycle flows are in
+[04 §18–§19](./04-application-flow.md).
+
+**No user-visible surface is added.** There is no new endpoint, no new page and no frontend change —
+an email's only interactive element is a deep link into an existing SPA route, and it carries no token
+of any kind. Locally and in tests no real email is ever sent: `EMAIL_PROVIDER=console` prints a
+summary to the server log and `noop` discards it, and neither implementation opens a network
+connection.
+
 ## 7. Functional requirements
 
 | ID | Requirement | Priority |
@@ -120,6 +158,18 @@ frontend unit/E2E test suite (backend tests are what the assignment asks for).
 | FR-23 | Non-members cannot read or write comments | Must |
 | FR-24 | All errors use the `{ error: { code, message, details? } }` envelope | Must |
 | FR-25 | Seed script creates 2 projects, 3 users, 20 issues, some comments | Should |
+| FR-26 | Adding a member notifies the added user only — never the maintainer who added them | Must |
+| FR-27 | Assigning an issue — at creation or on update — notifies the new assignee; no notification when the assignee is unchanged, cleared, or the actor themselves | Must |
+| FR-28 | A new comment notifies the issue's reporter and current assignee, minus the comment author | Must |
+| FR-29 | A `status` or `priority` change notifies reporter + current assignee minus the actor, and only when the value actually changed | Must |
+| FR-30 | Only **current** project members are notified — membership is checked when the row is enqueued *and* again immediately before sending | Must |
+| FR-31 | Each notification row is written in the same transaction as the domain change that caused it | Must |
+| FR-32 | Email content is limited to project name/key, issue title, a short action summary, the actor's display name and a deep link — never an issue description, comment body, or another user's email address | Must |
+| FR-33 | An email deep link carries no JWT, session or signed authorisation token; access is re-derived from current membership after login | Must |
+| FR-34 | Delivery is bounded: retried up to `NOTIFICATIONS_MAX_ATTEMPTS`, then parked `FAILED`. A recipient who lost project access is `CANCELLED`, not mailed | Must |
+| FR-35 | No real email is sent in development or in tests — both shipped providers open no network connection | Must |
+
+FR-26..FR-35 exist because of the approved scope expansion in §6.1. They add no endpoint and no UI.
 
 ## 8. Non-functional requirements
 
@@ -164,6 +214,12 @@ The submission is done when all of the following are true:
 - [ ] Maintainer-only controls are absent from the UI for members **and** rejected by the API.
 - [ ] Loading, empty and error states are visible on every data-driven view.
 - [ ] The app is usable at 360px width.
+- [ ] With `EMAIL_PROVIDER=console`, performing each of the five §6.1 events writes exactly the
+      documented notification rows and prints one console summary per delivered notification — and no
+      row exists for the actor's own action, for an unchanged value, or for a non-member.
+- [ ] Every notification test in the mandatory checklist
+      ([06 §2](./06-implementation-plan.md#mandatory-test-checklist)) exists and passes, including the
+      assertions that no outbound email is attempted in tests and that no deep link contains a token.
 - [ ] README documents stack, trade-offs, env vars, setup, migrations, seed, run, test,
       coverage, architecture notes, known limitations, and next steps.
 
